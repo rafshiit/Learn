@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <style>
+    :root {
+      --bg: #f6f7f9; --card: #fff; --text: #1d2330; --muted: #6b7280; --line: #e5e7eb;
+      --green: #0f9d58; --red: #d93025; --blue: #1a73e8; --amber: #b06000;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+    h1 { font-size: 22px; margin: 0; }
+    .controls { display: flex; gap: 8px; }
+    input[type=month], button { font: inherit; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+    button { cursor: pointer; background: var(--blue); color: #fff; border: none; }
+    button:disabled { opacity: .6; cursor: wait; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+    .stat .label { color: var(--muted); font-size: 13px; }
+    .stat .value { font-size: 24px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .green { color: var(--green); } .red { color: var(--red); }
+
+    .warn { background: #fef7e0; border-color: #f9e1a0; color: var(--amber); margin-bottom: 16px; font-size: 14px; }
+    h2 { font-size: 16px; margin: 0 0 12px; }
+    .grid2 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 760px) { .grid2 { grid-template-columns: 1fr 1.6fr; } }
+
+    .cat { margin-bottom: 10px; font-size: 14px; }
+    .cat .row { display: flex; justify-content: space-between; margin-bottom: 4px; }
+    .bar { height: 8px; background: #eef0f3; border-radius: 4px; overflow: hidden; }
+    .bar span { display: block; height: 100%; background: var(--red); border-radius: 4px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    td { padding: 8px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    td.amt { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .meta { color: var(--muted); font-size: 12px; }
+    a { color: inherit; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .empty { color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>💰 Keuanganku</h1>
+      <div class="controls">
+        <input type="month" id="month">
+        <button id="sync">Sinkron email</button>
+      </div>
+    </header>
+
+    <div class="stats">
+      <div class="card stat"><div class="label">Pemasukan</div><div class="value green" id="income">–</div></div>
+      <div class="card stat"><div class="label">Pengeluaran</div><div class="value red" id="expense">–</div></div>
+      <div class="card stat"><div class="label">Selisih</div><div class="value" id="balance">–</div></div>
+    </div>
+
+    <div class="card warn" id="warn" hidden></div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>Pengeluaran per kategori</h2>
+        <div id="cats"></div>
+      </div>
+      <div class="card">
+        <h2>Transaksi</h2>
+        <table><tbody id="list"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const rupiah = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    const now = new Date();
+    $('month').value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+
+    function load() {
+      $('list').innerHTML = '<tr><td class="empty">Memuat…</td></tr>';
+      google.script.run.withSuccessHandler(render).withFailureHandler(showError).getSummary($('month').value);
+    }
+
+    function render(d) {
+      $('income').textContent = rupiah(d.income);
+      $('expense').textContent = rupiah(d.expense);
+      $('balance').textContent = rupiah(d.balance);
+      $('balance').className = 'value ' + (d.balance >= 0 ? 'green' : 'red');
+
+      $('warn').hidden = !d.unknown;
+      $('warn').textContent = d.unknown + ' transaksi belum dikenali jenisnya. Buka Google Sheet lalu ubah kolom "Jenis"-nya.';
+
+      const max = d.byCategory.length ? d.byCategory[0][1] : 1;
+      $('cats').innerHTML = d.byCategory.length ? d.byCategory.map(([name, total]) => `
+        <div class="cat">
+          <div class="row"><span>${esc(name)}</span><strong>${rupiah(total)}</strong></div>
+          <div class="bar"><span style="width:${(total / max * 100).toFixed(1)}%"></span></div>
+        </div>`).join('') : '<p class="empty">Belum ada pengeluaran bulan ini.</p>';
+
+      $('list').innerHTML = d.transactions.length ? d.transactions.map(t => {
+        const sign = t.type === 'Pemasukan' ? '+' : t.type === 'Pengeluaran' ? '−' : '?';
+        const cls = t.type === 'Pemasukan' ? 'green' : t.type === 'Pengeluaran' ? 'red' : '';
+        return `<tr>
+          <td><a href="${esc(t.link)}" target="_blank">${esc(t.desc || t.category)}</a>
+              <div class="meta">${esc(t.date)} · ${esc(t.source)} · ${esc(t.category)}</div></td>
+          <td class="amt ${cls}">${sign} ${rupiah(t.amount)}</td>
+        </tr>`;
+      }).join('') : '<tr><td class="empty">Belum ada transaksi di bulan ini.</td></tr>';
+    }
+
+    function showError(e) {
+      $('list').innerHTML = `<tr><td class="red">Gagal memuat: ${esc(e.message)}</td></tr>`;
+    }
+
+    $('month').addEventListener('change', load);
+    $('sync').addEventListener('click', () => {
+      $('sync').disabled = true; $('sync').textContent = 'Membaca email…';
+      google.script.run
+        .withSuccessHandler(() => { $('sync').disabled = false; $('sync').textContent = 'Sinkron email'; load(); })
+        .withFailureHandler(e => { $('sync').disabled = false; $('sync').textContent = 'Sinkron email'; showError(e); })
+        .processEmails();
+    });
+
+    load();
+  </script>
+</body>
+</html>
