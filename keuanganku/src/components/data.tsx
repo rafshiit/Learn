@@ -1,0 +1,119 @@
+'use client';
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { monthRange } from '@/lib/format';
+import type { Budget, Category, ConnectedAccountPublic, SettingsPublic, Transaction } from '@/lib/types';
+
+export interface AppData {
+  me: { email: string; name: string; picture: string; sheetUrl: string };
+  transactions: Transaction[];
+  categories: Category[];
+  budgets: Budget[];
+  accounts: ConnectedAccountPublic[];
+  settings: SettingsPublic;
+}
+
+export interface GlobalFilter { from: string; to: string; source: string }
+
+interface Toast { id: number; kind: 'ok' | 'error'; text: string }
+
+interface Ctx {
+  data: AppData | null;
+  error: string;
+  loading: boolean;
+  reload: () => Promise<void>;
+  api: <T = unknown>(url: string, init?: RequestInit & { json?: unknown }) => Promise<T>;
+  toast: (text: string, kind?: Toast['kind']) => void;
+  filter: GlobalFilter;
+  setFilter: (f: GlobalFilter) => void;
+  catById: Map<string, Category>;
+  sourceLabel: (source: string) => string;
+}
+
+const DataCtx = createContext<Ctx | null>(null);
+
+export function useApp() {
+  const c = useContext(DataCtx);
+  if (!c) throw new Error('useApp harus di dalam <DataProvider>');
+  return c;
+}
+
+const FILTER_KEY = 'kk_filter';
+
+export function DataProvider({ children }: { children: ReactNode }) {
+  const [data, setData] = useState<AppData | null>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const [filter, setFilterState] = useState<GlobalFilter>(() => ({ ...monthRange(), source: 'all' }));
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(FILTER_KEY) || 'null');
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- baca preferensi tersimpan sekali setelah mount
+      if (saved?.from && saved?.to) setFilterState({ from: saved.from, to: saved.to, source: saved.source || 'all' });
+    } catch { /* abaikan */ }
+  }, []);
+
+  const setFilter = useCallback((f: GlobalFilter) => {
+    setFilterState(f);
+    localStorage.setItem(FILTER_KEY, JSON.stringify(f));
+  }, []);
+
+  const toast = useCallback((text: string, kind: Toast['kind'] = 'ok') => {
+    const id = Date.now() + Math.random();
+    setToasts(t => [...t, { id, kind, text }]);
+    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), kind === 'error' ? 7000 : 3500);
+  }, []);
+
+  const api = useCallback(async <T,>(url: string, init: RequestInit & { json?: unknown } = {}): Promise<T> => {
+    const { json, ...rest } = init;
+    const res = await fetch(url, {
+      ...rest,
+      headers: { ...(json !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(rest.headers || {}) },
+      body: json !== undefined ? JSON.stringify(json) : rest.body,
+    });
+    if (res.status === 401) { window.location.href = '/login'; throw new Error('Sesi berakhir.'); }
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || `Gagal (${res.status})`);
+    return body as T;
+  }, []);
+
+  const reload = useCallback(async () => {
+    try {
+      setData(await api<AppData>('/api/data'));
+      setError('');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Gagal memuat data.');
+    } finally {
+      setLoading(false);
+    }
+  }, [api]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- muat data awal dari server
+    void reload();
+  }, [reload]);
+
+  const catById = useMemo(() => new Map((data?.categories || []).map(c => [c.id, c])), [data]);
+  const sourceLabel = useCallback((source: string) => {
+    if (source === 'manual') return 'Input manual';
+    return data?.accounts.find(a => a.id === source)?.email || 'Akun terputus';
+  }, [data]);
+
+  const value: Ctx = { data, error, loading, reload, api, toast, filter, setFilter, catById, sourceLabel };
+
+  return (
+    <DataCtx.Provider value={value}>
+      {children}
+      <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-[min(92vw,380px)] flex-col gap-2" aria-live="polite">
+        {toasts.map(t => (
+          <div key={t.id} className={`pointer-events-auto rounded-xl border px-4 py-3 text-sm shadow-lg ${t.kind === 'error'
+            ? 'border-critical/40 bg-surface text-critical' : 'border-line bg-surface text-ink'}`}>
+            {t.kind === 'error' ? '⚠️ ' : '✓ '}{t.text}
+          </div>
+        ))}
+      </div>
+    </DataCtx.Provider>
+  );
+}

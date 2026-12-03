@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Keuanganku</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #fff;
+      --text: #1d2330;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --green: #0f9d58;
+      --red: #d93025;
+      --blue: #1a73e8;
+      --amber: #b06000;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: 22px;
+      margin: 0;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    input,
+    select,
+    button {
+      font: inherit;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    button {
+      cursor: pointer;
+      background: var(--blue);
+      color: #fff;
+      border: none;
+    }
+
+    button.ghost {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+
+    button.danger {
+      background: #fff;
+      color: var(--red);
+      border: 1px solid #f3c2bd;
+    }
+
+    button.small {
+      padding: 4px 10px;
+      font-size: 13px;
+    }
+
+    button:disabled {
+      opacity: .6;
+      cursor: wait;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .stat .label {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .stat .value {
+      font-size: 24px;
+      font-weight: 700;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .green {
+      color: var(--green);
+    }
+
+    .red {
+      color: var(--red);
+    }
+
+    .warn {
+      background: #fef7e0;
+      border-color: #f9e1a0;
+      color: var(--amber);
+      margin-bottom: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    h2 {
+      font-size: 16px;
+      margin: 0 0 12px;
+    }
+
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 760px) {
+      .grid2 {
+        grid-template-columns: 1fr 1.6fr;
+      }
+    }
+
+    .stack>*+* {
+      margin-top: 16px;
+    }
+
+    .cat {
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+
+    .cat .row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .bar {
+      height: 8px;
+      background: #eef0f3;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .bar span {
+      display: block;
+      height: 100%;
+      background: var(--red);
+      border-radius: 4px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    td,
+    th {
+      padding: 8px 4px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+      text-align: left;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 12px;
+    }
+
+    .num {
+      text-align: right;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    td.amt {
+      font-weight: 600;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 2px;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* ---- dialog kelola akun ---- */
+    dialog {
+      border: none;
+      border-radius: 14px;
+      padding: 0;
+      width: min(560px, 94vw);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, .25);
+    }
+
+    dialog::backdrop {
+      background: rgba(17, 24, 39, .45);
+    }
+
+    .dlg-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .dlg-body {
+      padding: 16px 20px 20px;
+      max-height: 75vh;
+      overflow: auto;
+    }
+
+    .acc {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .acc .info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .acc .name {
+      font-weight: 600;
+    }
+
+    .acc .url {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .acc .status {
+      font-size: 12px;
+      margin-top: 2px;
+    }
+
+    .acc .actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    #accForm {
+      margin-top: 18px;
+      padding-top: 4px;
+    }
+
+    #accForm h3 {
+      font-size: 15px;
+      margin: 0 0 8px;
+    }
+
+    #accForm label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin: 12px 0 6px;
+    }
+
+    #accForm input {
+      width: 100%;
+    }
+
+    #accForm .hint {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    #accForm .row {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    #accForm .row button {
+      flex: 1;
+      padding: 10px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <h1>💰 Keuanganku</h1>
+      <div class="controls">
+        <select id="view" title="Pilih akun yang ditampilkan"></select>
+        <input type="month" id="month">
+        <button id="sync">Sinkron email</button>
+        <button class="ghost" id="openAccounts">⚙ Kelola akun</button>
+      </div>
+    </header>
+
+    <!-- Tampil kalau belum ada akun -->
+    <div class="card" id="noAccounts" hidden>
+      <h2>Belum ada akun</h2>
+      <p class="empty">Tambahkan akun Gmail pertama kamu. Masukkan URL web app Apps Script dan token rahasia dari akun
+        tersebut.</p>
+      <button id="addFirst">+ Tambah akun</button>
+    </div>
+
+    <div id="main" hidden>
+      <div class="stats">
+        <div class="card stat">
+          <div class="label">Pemasukan</div>
+          <div class="value green" id="income">–</div>
+        </div>
+        <div class="card stat">
+          <div class="label">Pengeluaran</div>
+          <div class="value red" id="expense">–</div>
+        </div>
+        <div class="card stat">
+          <div class="label">Selisih</div>
+          <div class="value" id="balance">–</div>
+        </div>
+      </div>
+
+      <div class="card warn" id="warn" hidden></div>
+
+      <div class="grid2">
+        <div class="stack">
+          <div class="card" id="perAccountCard" hidden>
+            <h2>Per akun</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Akun</th>
+                  <th class="num">Masuk</th>
+                  <th class="num">Keluar</th>
+                </tr>
+              </thead>
+              <tbody id="perAccount"></tbody>
+            </table>
+          </div>
+          <div class="card">
+            <h2>Pengeluaran per kategori</h2>
+            <div id="cats"></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Transaksi</h2>
+          <table>
+            <tbody id="list"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Dialog: Kelola akun ================= -->
+  <dialog id="accDialog">
+    <div class="dlg-head">
+      <strong>Kelola akun</strong>
+      <button class="ghost small" id="closeAccounts">Tutup</button>
+    </div>
+    <div class="dlg-body">
+      <div id="accList"></div>
+
+      <form id="accForm" autocomplete="off">
+        <h3 id="formTitle">Tambah akun</h3>
+        <input type="hidden" id="editId">
+        <label for="accName">Nama akun</label>
+        <input id="accName" placeholder="contoh: Akun A, Pribadi, Kerja" maxlength="30" required>
+        <label for="accUrl">URL Web App Apps Script</label>
+        <input id="accUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" required>
+        <label for="accToken">Token rahasia</label>
+        <input id="accToken" type="password" placeholder="Dari setupApiToken() di akun ini">
+        <div class="hint" id="tokenHint" hidden>Kosongkan kalau tidak ingin mengganti token.</div>
+        <div class="row">
+          <button type="button" class="ghost" id="cancelEdit" hidden>Batal</button>
+          <button type="submit" id="saveAcc">Tes & simpan</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <script>
+    const rupiah = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const COLORS = ['#1a73e8', '#e8710a', '#9334e6', '#12b5cb', '#e52592', '#188038'];
+    const URL_RE = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+
+    const now = new Date();
+    $('month').value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+
+    // ================= Penyimpanan akun (localStorage) =================
+    const store = {
+      get accounts() {
+        try { return JSON.parse(localStorage.getItem('kk_accounts')) || []; } catch { return []; }
+      },
+      set accounts(list) { localStorage.setItem('kk_accounts', JSON.stringify(list)); },
+      get view() { return localStorage.getItem('kk_view') || 'all'; },
+      set view(v) { localStorage.setItem('kk_view', v); },
+    };
+
+    // Pindahkan data versi lama (1 akun) ke format baru
+    (function migrate() {
+      const url = localStorage.getItem('kk_url'), token = localStorage.getItem('kk_token');
+      if (url && token && !store.accounts.length) {
+        store.accounts = [{ id: crypto.randomUUID(), name: 'Akun A', url, token }];
+      }
+      localStorage.removeItem('kk_url'); localStorage.removeItem('kk_token');
+    })();
+
+    const colorOf = acc => COLORS[store.accounts.findIndex(a => a.id === acc.id) % COLORS.length];
+
+    // ================= Panggil API Apps Script =================
+    async function api(acc, params) {
+      const q = new URLSearchParams({ ...params, token: acc.token });
+      let res;
+      try { res = await fetch(acc.url + '?' + q); }
+      catch {
+        throw new Error('Tidak bisa terhubung. Cek akses web app "Siapa saja", deployment versi terbaru, dan URL berakhiran /exec.');
+      }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      let data;
+      try { data = await res.json(); }
+      catch { throw new Error('Respon bukan JSON. Pastikan deployment memakai Code.gs terbaru.'); }
+      if (data.error) throw new Error(data.error);
+      return data;
+    }
+
+    const targets = () => {
+      const all = store.accounts;
+      const v = store.view;
+      return v === 'all' ? all : all.filter(a => a.id === v);
+    };
+
+    // ================= Tampilan utama =================
+    function renderViewSelect() {
+      const accs = store.accounts;
+      if (store.view !== 'all' && !accs.some(a => a.id === store.view)) store.view = 'all';
+      $('view').innerHTML =
+        `<option value="all">Semua akun (${accs.length})</option>` +
+        accs.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
+      $('view').value = store.view;
+      $('view').hidden = accs.length < 2;
+    }
+
+    function refreshScreen() {
+      const has = store.accounts.length > 0;
+      $('noAccounts').hidden = has;
+      $('main').hidden = !has;
+      $('sync').hidden = !has;
+      renderViewSelect();
+      if (has) load();
+    }
+
+    async function load() {
+      const accs = targets();
+      $('list').innerHTML = '<tr><td class="empty">Memuat…</td></tr>';
+      const month = $('month').value;
+      const results = await Promise.allSettled(accs.map(a => api(a, { action: 'summary', month })));
+
+      const ok = [], failed = [];
+      results.forEach((r, i) => r.status === 'fulfilled' ? ok.push({ acc: accs[i], d: r.value }) : failed.push({ acc: accs[i], err: r.reason }));
+      render(ok, failed);
+    }
+
+    function render(ok, failed) {
+      let income = 0, expense = 0, unknown = 0;
+      const cats = {};
+      const tx = [];
+      ok.forEach(({ acc, d }) => {
+        income += d.income; expense += d.expense; unknown += d.unknown;
+        d.byCategory.forEach(([name, total]) => { cats[name] = (cats[name] || 0) + total; });
+        d.transactions.forEach(t => tx.push({ ...t, acc }));
+      });
+      tx.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+      const byCategory = Object.entries(cats).sort((a, b) => b[1] - a[1]);
+      const balance = income - expense;
+
+      $('income').textContent = rupiah(income);
+      $('expense').textContent = rupiah(expense);
+      $('balance').textContent = rupiah(balance);
+      $('balance').className = 'value ' + (balance >= 0 ? 'green' : 'red');
+
+      // Peringatan: akun gagal & transaksi belum dikenali
+      const warns = failed.map(f => `⚠️ <strong>${esc(f.acc.name)}</strong> gagal dimuat: ${esc(f.err.message)}`);
+      if (unknown) warns.push(`${unknown} transaksi belum dikenali jenisnya. Buka Google Sheet lalu ubah kolom "Jenis"-nya.`);
+      $('warn').hidden = !warns.length;
+      $('warn').innerHTML = warns.join('<br>');
+
+      // Ringkasan per akun (hanya di tampilan "Semua akun" dengan > 1 akun)
+      const showPer = store.view === 'all' && store.accounts.length > 1;
+      $('perAccountCard').hidden = !showPer;
+      if (showPer) {
+        $('perAccount').innerHTML = ok.map(({ acc, d }) => `<tr>
+          <td><span class="dot" style="background:${colorOf(acc)}"></span>${esc(acc.name)}</td>
+          <td class="num green">${rupiah(d.income)}</td>
+          <td class="num red">${rupiah(d.expense)}</td>
+        </tr>`).join('') + failed.map(({ acc }) => `<tr>
+          <td><span class="dot" style="background:${colorOf(acc)}"></span>${esc(acc.name)}</td>
+          <td class="num empty" colspan="2">gagal dimuat</td>
+        </tr>`).join('');
+      }
+
+      const max = byCategory.length ? byCategory[0][1] : 1;
+      $('cats').innerHTML = byCategory.length ? byCategory.map(([name, total]) => `
+        <div class="cat">
+          <div class="row"><span>${esc(name)}</span><strong>${rupiah(total)}</strong></div>
+          <div class="bar"><span style="width:${(total / max * 100).toFixed(1)}%"></span></div>
+        </div>`).join('') : '<p class="empty">Belum ada pengeluaran bulan ini.</p>';
+
+      const multi = store.accounts.length > 1;
+      $('list').innerHTML = tx.length ? tx.slice(0, 200).map(t => {
+        const sign = t.type === 'Pemasukan' ? '+' : t.type === 'Pengeluaran' ? '−' : '?';
+        const cls = t.type === 'Pemasukan' ? 'green' : t.type === 'Pengeluaran' ? 'red' : '';
+        const accTag = multi ? `<span class="tag"><span class="dot" style="background:${colorOf(t.acc)}"></span>${esc(t.acc.name)}</span> · ` : '';
+        return `<tr>
+          <td><a href="${esc(t.link)}" target="_blank" rel="noopener noreferrer">${esc(t.desc || t.category)}</a>
+              <div class="meta">${accTag}${esc(t.date)} · ${esc(t.source)} · ${esc(t.category)}</div></td>
+          <td class="num amt ${cls}">${sign} ${rupiah(t.amount)}</td>
+        </tr>`;
+      }).join('') : `<tr><td class="empty">${ok.length ? 'Belum ada transaksi di bulan ini.' : 'Tidak ada akun yang berhasil dimuat.'}</td></tr>`;
+    }
+
+    // ================= Kelola akun =================
+    function renderAccountList(statuses = {}) {
+      const accs = store.accounts;
+      $('accList').innerHTML = accs.length ? accs.map(a => {
+        const st = statuses[a.id];
+        const status = st ? `<div class="status ${st.ok ? 'green' : 'red'}">${esc(st.msg)}</div>` : '';
+        return `<div class="acc">
+          <span class="dot" style="background:${colorOf(a)}"></span>
+          <div class="info">
+            <div class="name">${esc(a.name)}</div>
+            <div class="url">${esc(a.url)}</div>${status}
+          </div>
+          <div class="actions">
+            <button class="ghost small" data-act="test" data-id="${esc(a.id)}">Tes</button>
+            <button class="ghost small" data-act="edit" data-id="${esc(a.id)}">Edit</button>
+            <button class="danger small" data-act="del" data-id="${esc(a.id)}">Hapus</button>
+          </div>
+        </div>`;
+      }).join('') : '<p class="empty">Belum ada akun.</p>';
+    }
+
+    async function testAccount(acc) {
+      const d = await api(acc, { action: 'summary', month: $('month').value });
+      return d.account ? 'Terhubung ke ' + d.account : 'Terhubung';
+    }
+
+    function resetForm() {
+      $('accForm').reset();
+      $('editId').value = '';
+      $('formTitle').textContent = 'Tambah akun';
+      $('accToken').required = true;
+      $('tokenHint').hidden = true;
+      $('cancelEdit').hidden = true;
+    }
+
+    function openAccounts() {
+      resetForm();
+      renderAccountList();
+      $('accDialog').showModal();
+    }
+
+    $('accList').addEventListener('click', async e => {
+      const btn = e.target.closest('button[data-act]');
+      if (!btn) return;
+      const acc = store.accounts.find(a => a.id === btn.dataset.id);
+      if (!acc) return;
+
+      if (btn.dataset.act === 'del') {
+        if (!confirm(`Hapus "${acc.name}" dari dashboard?\n(Data di Google Sheet tidak ikut terhapus.)`)) return;
+        store.accounts = store.accounts.filter(a => a.id !== acc.id);
+        renderAccountList(); refreshScreen();
+      }
+      if (btn.dataset.act === 'edit') {
+        $('editId').value = acc.id;
+        $('accName').value = acc.name;
+        $('accUrl').value = acc.url;
+        $('accToken').value = '';
+        $('accToken').required = false;
+        $('tokenHint').hidden = false;
+        $('cancelEdit').hidden = false;
+        $('formTitle').textContent = 'Edit ' + acc.name;
+        $('accName').focus();
+      }
+      if (btn.dataset.act === 'test') {
+        btn.disabled = true; btn.textContent = '…';
+        try { renderAccountList({ [acc.id]: { ok: true, msg: '✓ ' + await testAccount(acc) } }); }
+        catch (err) { renderAccountList({ [acc.id]: { ok: false, msg: '✗ ' + err.message } }); }
+      }
+    });
+
+    $('accForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const id = $('editId').value;
+      const old = store.accounts.find(a => a.id === id);
+      const acc = {
+        id: id || crypto.randomUUID(),
+        name: $('accName').value.trim(),
+        url: $('accUrl').value.trim(),
+        token: $('accToken').value.trim() || (old && old.token) || '',
+      };
+      if (!URL_RE.test(acc.url)) { alert('URL harus berbentuk https://script.google.com/macros/s/…/exec'); return; }
+      if (!acc.token) { alert('Token wajib diisi.'); return; }
+      if (store.accounts.some(a => a.id !== acc.id && a.url === acc.url)) { alert('URL ini sudah dipakai akun lain di daftar.'); return; }
+
+      $('saveAcc').disabled = true; $('saveAcc').textContent = 'Mengetes koneksi…';
+      let msg;
+      try { msg = await testAccount(acc); }
+      catch (err) {
+        $('saveAcc').disabled = false; $('saveAcc').textContent = 'Tes & simpan';
+        if (!confirm('Koneksi gagal: ' + err.message + '\n\nTetap simpan akun ini?')) return;
+      }
+      $('saveAcc').disabled = false; $('saveAcc').textContent = 'Tes & simpan';
+
+      store.accounts = old ? store.accounts.map(a => a.id === acc.id ? acc : a) : [...store.accounts, acc];
+      resetForm();
+      renderAccountList(msg ? { [acc.id]: { ok: true, msg: '✓ ' + msg } } : {});
+      refreshScreen();
+    });
+
+    $('cancelEdit').addEventListener('click', resetForm);
+    $('openAccounts').addEventListener('click', openAccounts);
+    $('addFirst').addEventListener('click', openAccounts);
+    $('closeAccounts').addEventListener('click', () => $('accDialog').close());
+
+    // ================= Kontrol lain =================
+    $('view').addEventListener('change', () => { store.view = $('view').value; load(); });
+    $('month').addEventListener('change', load);
+    $('sync').addEventListener('click', async () => {
+      $('sync').disabled = true; $('sync').textContent = 'Membaca email…';
+      const results = await Promise.allSettled(targets().map(a => api(a, { action: 'sync' })));
+      $('sync').disabled = false; $('sync').textContent = 'Sinkron email';
+      await load();
+      const failed = results.map((r, i) => r.status === 'rejected' ? targets()[i].name + ': ' + r.reason.message : null).filter(Boolean);
+      if (failed.length) {
+        $('warn').hidden = false;
+        $('warn').innerHTML += (($('warn').innerHTML ? '<br>' : '') + failed.map(f => '⚠️ Sinkron gagal, ' + esc(f)).join('<br>'));
+      }
+    });
+
+    refreshScreen();
+  </script>
+</body>
+
+</html>

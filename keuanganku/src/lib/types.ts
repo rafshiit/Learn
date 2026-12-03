@@ -1,0 +1,64 @@
+export type TxType = 'income' | 'expense';
+export type TxStatus = 'pending' | 'approved' | 'ignored';
+
+export interface Transaction {
+  id: string;
+  date: string; // ISO 8601
+  type: TxType;
+  amount: number;
+  categoryId: string;
+  description: string;
+  merchant: string;
+  source: string; // 'manual' atau id akun Gmail
+  sourceEmail: string;
+  status: TxStatus;
+  messageId: string;
+  subject: string;
+  parser: 'manual' | 'regex' | 'ai';
+  createdAt: string;
+}
+
+export interface Category {
+  id: string;
+  type: TxType;
+  name: string;
+  icon: string;
+  color: string;
+  keywords: string[];
+}
+
+export interface Budget {
+  id: string;
+  categoryId: string;
+  amount: number;
+}
+
+export type AccountStatus = 'active' | 'expired' | 'error';
+
+/** Akun Gmail yang terhubung — versi aman untuk dikirim ke browser (tanpa token). */
+export interface ConnectedAccountPublic {
+  id: string;
+  email: string;
+  status: AccountStatus;
+  lastSync: string;
+  connectedAt: string;
+  lastError: string;
+}
+
+export type AiProvider = 'none' | 'gemini' | 'openai';
+
+export interface Settings {
+  aiProvider: AiProvider;
+  aiModel: string;
+  senderWhitelist: string[];
+  subjectKeywords: string[];
+  openingBalance: number;
+  syncDays: number;
+}
+
+export interface SettingsPublic extends Settings {
+  hasApiKey: boolean;
+  apiKeyHint: string;
+}
+
+export const MAX_GMAIL_ACCOUNTS = 2;

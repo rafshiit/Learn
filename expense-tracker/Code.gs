@@ -4,12 +4,16 @@
  * - Membaca email notifikasi bank / e-wallet di Gmail
  * - Mengenali nominal, jenis (pemasukan / pengeluaran), dan kategori
  * - Menyimpan ke Google Sheet (tab "Transaksi")
- * - Menampilkan dashboard web (Dashboard.html)
+ * - Menyediakan API (JSON + token) untuk dashboard di Vercel (folder web/)
  *
  * Email yang sudah tercatat dikenali lewat Message ID, jadi tidak akan dicatat dua kali.
  */
 
 // ================== PENGATURAN ==================
+
+// ID Google Sheet tujuan. Buka Sheet-nya, lalu salin bagian URL di antara /d/ dan /edit
+// contoh: https://docs.google.com/spreadsheets/d/INI_ID_NYA/edit
+const SPREADSHEET_ID = 'TEMPEL_ID_SHEET_DI_SINI';
 
 const SHEET_NAME = 'Transaksi';
 const MAX_THREADS_PER_RUN = 50;   // jumlah thread per halaman pencarian
@@ -189,8 +193,35 @@ function stripHtml_(html) {
 
 // ================== SHEET ==================
 
+/**
+ * Ambil spreadsheet tujuan:
+ * - kalau script dibuat dari Sheet (Ekstensi → Apps Script) → pakai Sheet itu
+ * - kalau tidak → pakai SPREADSHEET_ID di bagian PENGATURAN
+ */
+function getSpreadsheet_() {
+  const active = SpreadsheetApp.getActiveSpreadsheet();
+  if (active) return active;
+
+  const id = String(SPREADSHEET_ID).trim();
+  if (!id || id === 'TEMPEL_ID_SHEET_DI_SINI') {
+    throw new Error('SPREADSHEET_ID belum diisi. Buat Google Sheet, salin ID dari URL-nya, ' +
+      'lalu tempel di baris SPREADSHEET_ID paling atas Code.gs.');
+  }
+  try {
+    return SpreadsheetApp.openById(id);
+  } catch (e) {
+    throw new Error('Tidak bisa membuka Sheet dengan ID "' + id + '". Pastikan ID benar dan Sheet itu ' +
+      'milik akun Google yang sama dengan Apps Script ini. (' + e.message + ')');
+  }
+}
+
+/** Jalankan untuk melihat link Google Sheet yang dipakai. */
+function showSheetUrl() {
+  Logger.log('Google Sheet: ' + getSpreadsheet_().getUrl());
+}
+
 function getSheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getSpreadsheet_();
   let sheet = ss.getSheetByName(SHEET_NAME);
   if (!sheet) {
     sheet = ss.insertSheet(SHEET_NAME);
@@ -204,16 +235,53 @@ function getSheet_() {
   return sheet;
 }
 
-// ================== DASHBOARD WEB ==================
+// ================== API UNTUK DASHBOARD (VERCEL) ==================
+// Web app ini HANYA mengembalikan JSON, dan setiap permintaan wajib membawa token rahasia.
+//   ?action=summary&month=2026-12&token=XXX  → ringkasan bulan itu
+//   ?action=sync&token=XXX                    → baca email baru sekarang
 
-function doGet() {
-  return HtmlService.createHtmlOutputFromFile('Dashboard')
-    .setTitle('Keuanganku')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  const saved = PropertiesService.getScriptProperties().getProperty('apiToken');
+
+  if (!saved) return json_({ error: 'Token belum dibuat. Jalankan setupApiToken() di editor Apps Script.' });
+  if (!p.token || !safeEqual_(p.token, saved)) return json_({ error: 'Token salah.' });
+
+  try {
+    if (p.action === 'summary') {
+      if (!/^\d{4}-\d{2}$/.test(p.month || '')) return json_({ error: 'Format bulan harus YYYY-MM.' });
+      return json_(getSummary_(p.month));
+    }
+    if (p.action === 'sync') {
+      processEmails();
+      return json_({ ok: true });
+    }
+    return json_({ error: 'Action tidak dikenal.' });
+  } catch (err) {
+    return json_({ error: String(err.message || err) });
+  }
 }
 
-/** Dipanggil dari Dashboard.html. month format "2026-12". */
-function getSummary(month) {
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function safeEqual_(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+/** Jalankan SEKALI untuk membuat token rahasia. Token muncul di "Log eksekusi". */
+function setupApiToken() {
+  const token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  PropertiesService.getScriptProperties().setProperty('apiToken', token);
+  Logger.log('TOKEN RAHASIA (jangan dibagikan): ' + token);
+}
+
+/** month format "2026-12". */
+function getSummary_(month) {
   const values = getSheet_().getDataRange().getValues().slice(1);
   const tz = Session.getScriptTimeZone();
   const rows = values
@@ -230,13 +298,20 @@ function getSummary(month) {
     }
   });
 
+  // Link Gmail diarahkan ke akun yang benar (penting kalau login lebih dari 1 akun).
+  const email = Session.getEffectiveUser().getEmail();
+  const gmailLink = id => 'https://mail.google.com/mail/?authuser=' + encodeURIComponent(email) + '#all/' + id;
+
   return {
+    account: email,
     income, expense, balance: income - expense,
     unknown: rows.filter(r => r[2] === 'Tidak dikenali').length,
     byCategory: Object.entries(byCategory).sort((a, b) => b[1] - a[1]),
-    transactions: rows.reverse().slice(0, 100).map(r => ({
+    transactions: rows.reverse().slice(0, 200).map(r => ({
+      ts: r[0].getTime(),
       date: Utilities.formatDate(r[0], tz, 'dd MMM HH:mm'),
-      source: r[1], type: r[2], amount: r[3], category: r[4], desc: r[5] || r[6], link: r[8],
+      source: r[1], type: r[2], amount: Number(r[3]) || 0, category: r[4], desc: r[5] || r[6],
+      link: r[7] ? gmailLink(r[7]) : r[8],
     })),
   };
 }
@@ -249,7 +324,7 @@ function setupTrigger() {
     .filter(t => t.getHandlerFunction() === 'processEmails')
     .forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('processEmails').timeBased().everyHours(1).create();
-  getSheet_();
+  Logger.log('Google Sheet: ' + getSheet_().getParent().getUrl());
   Logger.log('Trigger dibuat: processEmails akan jalan tiap 1 jam.');
 }
 

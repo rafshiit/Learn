@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+/* Dark mode dikendalikan class .dark di <html> (toggle manual + default mengikuti sistem). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #f1f3f6;
+  --border: #e3e6eb;
+  --text: #191c22;
+  --muted: #5f6673;
+  --accent: #1f6fd1;
+  --accent-soft: #e6f0fc;
+  /* seri grafik (palet tervalidasi, langkah terang) */
+  --series-income: #257de0;
+  --series-expense: #f47230;
+  --grid: #e8ebf0;
+  /* teks nominal pemasukan: langkah lebih gelap dari hue biru yang sama (kontras ≥ 4.5:1) */
+  --pos-text: #1b64be;
+  /* status */
+  --good: #0a7d1f;
+  --warning: #9a6700;
+  --critical: #c62828;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #111317;
+  --surface: #191c21;
+  --surface-2: #22262d;
+  --border: #2c313a;
+  --text: #eceef2;
+  --muted: #9aa1ad;
+  --accent: #4b93ef;
+  --accent-soft: #1b2a3f;
+  /* langkah gelap dari hue yang sama, divalidasi terhadap permukaan gelap */
+  --series-income: #338ced;
+  --series-expense: #e76624;
+  --grid: #2a2f37;
+  --pos-text: #84b9f3;
+  --good: #3cc153;
+  --warning: #fbb315;
+  --critical: #eb6263;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--border);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-good: var(--good);
+  --color-warning: var(--warning);
+  --color-critical: var(--critical);
+  --color-income: var(--series-income);
+  --color-expense: var(--series-expense);
+  --color-pos: var(--pos-text);
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+html, body { background: var(--bg); color: var(--text); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* scrollbar halus */
+* { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+
+dialog::backdrop { background: rgb(10 12 16 / 0.55); backdrop-filter: blur(2px); }
