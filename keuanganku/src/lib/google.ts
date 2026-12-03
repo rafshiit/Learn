@@ -85,15 +85,24 @@ export class GoogleApiError extends Error {
 }
 
 export async function gfetch<T = unknown>(url: string, accessToken: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(url, {
-    ...init,
-    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json', ...(init.headers || {}) },
-    cache: 'no-store',
-  });
-  if (!res.ok) {
-    let msg = `Google API ${res.status}`;
-    try { const j = await res.json(); msg = j.error?.message || msg; } catch { /* abaikan */ }
-    throw new GoogleApiError(msg, res.status);
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, {
+      ...init,
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json', ...(init.headers || {}) },
+      cache: 'no-store',
+    });
+    // Kuota per menit habis → tunggu sebentar lalu coba lagi (maks. 3x).
+    if (res.status === 429 && attempt < 3) {
+      const retryAfter = Number(res.headers.get('retry-after')) * 1000;
+      await new Promise(r => setTimeout(r, Math.min(retryAfter || 2000 * 2 ** attempt, 15_000)));
+      continue;
+    }
+    if (!res.ok) {
+      let msg = `Google API ${res.status}`;
+      try { const j = await res.json(); msg = j.error?.message || msg; } catch { /* abaikan */ }
+      if (res.status === 429) msg = 'Batas akses Google Sheets per menit tercapai. Tunggu ±1 menit lalu muat ulang.';
+      throw new GoogleApiError(msg, res.status);
+    }
+    return (res.status === 204 ? undefined : await res.json()) as T;
   }
-  return (res.status === 204 ? undefined : await res.json()) as T;
 }

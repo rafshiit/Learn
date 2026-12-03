@@ -28,7 +28,12 @@ const col = (n: number) => String.fromCharCode(64 + n); // 1 → A (cukup untuk 
 const lastCol = (t: TableName) => col(TABLES[t].length);
 const enc = encodeURIComponent;
 
-export interface Db { token: string; sheetId: string }
+export interface Db {
+  token: string;
+  sheetId: string;
+  /** Cache baca per-request: semua tab diambil sekali lewat batchGet (hemat kuota "read requests per minute"). */
+  cache?: Promise<Record<string, (string | number)[][]>>;
+}
 
 // ---------------------------------------------------------------- setup
 
@@ -75,11 +80,24 @@ export async function findOrCreateDatabase(token: string, seed: (db: Db) => Prom
 
 // ---------------------------------------------------------------- CRUD
 
+/** Ambil semua tab dalam SATU request batchGet, lalu dipakai ulang selama request ini. */
+function loadAll(db: Db) {
+  if (!db.cache) {
+    const names = Object.keys(TABLES) as TableName[];
+    const qs = names.map(t => `ranges=${enc(`${t}!A2:${lastCol(t)}`)}`).join('&');
+    const p = gfetch<{ valueRanges?: { values?: (string | number)[][] }[] }>(
+      `${SHEETS}/${db.sheetId}/values:batchGet?${qs}&valueRenderOption=UNFORMATTED_VALUE`, db.token)
+      .then(r => Object.fromEntries(names.map((t, i) => [t, r.valueRanges?.[i]?.values || []])));
+    p.catch(() => { if (db.cache === p) db.cache = undefined; });
+    db.cache = p;
+  }
+  return db.cache;
+}
+
 export async function readAll(db: Db, table: TableName): Promise<Row[]> {
   const cols = TABLES[table];
-  const r = await gfetch<{ values?: (string | number)[][] }>(
-    `${SHEETS}/${db.sheetId}/values/${enc(`${table}!A2:${lastCol(table)}`)}?valueRenderOption=UNFORMATTED_VALUE`, db.token);
-  return (r.values || [])
+  const values = (await loadAll(db))[table] || [];
+  return values
     .filter(row => row[0] !== undefined && row[0] !== '')
     .map(row => Object.fromEntries(cols.map((c, i) => [c, row[i] ?? ''])));
 }
@@ -93,6 +111,7 @@ function toRow(table: TableName, obj: Row): (string | number)[] {
 
 export async function appendRows(db: Db, table: TableName, rows: Row[]): Promise<void> {
   if (!rows.length) return;
+  db.cache = undefined;
   await gfetch(
     `${SHEETS}/${db.sheetId}/values/${enc(`${table}!A1:${lastCol(table)}1`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
     db.token,
@@ -108,6 +127,7 @@ async function keyColumn(db: Db, table: TableName): Promise<string[]> {
 /** Ubah beberapa baris sekaligus berdasarkan kunci (kolom pertama). Return jumlah baris yang ketemu. */
 export async function updateRows(db: Db, table: TableName, rows: Row[]): Promise<number> {
   if (!rows.length) return 0;
+  db.cache = undefined;
   const keys = await keyColumn(db, table);
   const keyName = TABLES[table][0];
   const data = rows.flatMap(r => {
@@ -148,6 +168,7 @@ async function tabIds(db: Db): Promise<Record<string, number>> {
 
 export async function deleteRows(db: Db, table: TableName, ids: string[]): Promise<number> {
   if (!ids.length) return 0;
+  db.cache = undefined;
   const keys = await keyColumn(db, table);
   const want = new Set(ids);
   const indexes = keys.map((k, i) => (i > 0 && want.has(k) ? i : -1)).filter(i => i > 0).sort((a, b) => b - a);
