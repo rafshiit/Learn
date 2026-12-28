@@ -56,7 +56,7 @@ export default function LaporanPage() {
       <div className="lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-5">
       <Card className="mb-5 space-y-2 lg:sticky lg:top-8 lg:mb-0">
         <FilterBar />
-        <Select aria-label="Status" value={status} onChange={e => setStatus(e.target.value as typeof status)}>
+        <Select className="max-lg:pl-3" aria-label="Status" value={status} onChange={e => setStatus(e.target.value as typeof status)}>
           <option value="approved">Hanya yang masuk laporan</option>
           <option value="all">Termasuk perlu konfirmasi &amp; diabaikan</option>
         </Select>

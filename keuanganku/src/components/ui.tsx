@@ -74,7 +74,8 @@ export function Button({ variant = 'primary', size = 'md', loading, className, c
   );
 }
 
-const field = 'rounded-2xl border border-line bg-surface px-4 text-sm text-ink placeholder:text-muted/70 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20';
+// 16px di layar sentuh: Safari iPhone memperbesar halaman saat kolom berhuruf < 16px disentuh.
+const field = 'rounded-2xl border border-line bg-surface px-4 text-base lg:pointer-fine:text-sm text-ink placeholder:text-muted/70 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20';
 
 // Lebar default penuh, kecuali className sudah menentukan lebar sendiri (w-auto, w-16, dst.)
 const width = (c?: string) => (/(^|\s)(w-|size-)/.test(c || '') ? '' : 'w-full');
@@ -84,7 +85,7 @@ export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputEleme
 }
 
 export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...rest} className={cx(field, width(className), 'h-12 text-ellipsis pr-2', className)}>{children}</select>;
+  return <select {...rest} className={cx(field, width(className), 'select-chevron h-12 appearance-none text-ellipsis pr-9', className)}>{children}</select>;
 }
 
 export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {

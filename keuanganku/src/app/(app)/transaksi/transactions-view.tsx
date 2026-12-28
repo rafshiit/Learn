@@ -102,14 +102,14 @@ function AllTab({ onEdit }: { onEdit: (t: Transaction) => void }) {
         </div>
         <FilterBar />
         <div className="grid grid-cols-2 gap-2">
-          <Select aria-label="Tipe" value={type} onChange={e => setType(e.target.value as typeof type)}>
+          <Select className="max-lg:pl-3" aria-label="Tipe" value={type} onChange={e => setType(e.target.value as typeof type)}>
             <option value="all">Semua tipe</option><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option>
           </Select>
-          <Select aria-label="Status" value={status} onChange={e => setStatus(e.target.value as typeof status)}>
+          <Select className="max-lg:pl-3" aria-label="Status" value={status} onChange={e => setStatus(e.target.value as typeof status)}>
             <option value="approved">Masuk laporan</option><option value="ignored">Diabaikan</option>
           </Select>
         </div>
-        <Select aria-label="Kategori" value={cat} onChange={e => setCat(e.target.value)}>
+        <Select className="max-lg:pl-3" aria-label="Kategori" value={cat} onChange={e => setCat(e.target.value)}>
           <option value="all">Semua kategori</option>
           {data?.categories.map(c => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
         </Select>

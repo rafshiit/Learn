@@ -125,7 +125,7 @@ export function TxForm({ open, onClose, tx, initialType = 'expense' }: { open: b
         </fieldset>
         <div className="grid grid-cols-[1fr_150px] gap-2">
           <Input aria-label="Deskripsi" value={description} maxLength={200} placeholder="Deskripsi" onChange={e => setDescription(e.target.value)} className="min-w-0" />
-          <Input aria-label="Tanggal" type="date" value={date} onChange={e => setDate(e.target.value)} required className="min-w-0" />
+          <Input aria-label="Tanggal" type="date" value={date} onChange={e => setDate(e.target.value)} required className="min-w-0 max-lg:px-3" />
         </div>
         <div className="grid grid-cols-3 gap-2 lg:pointer-fine:hidden" role="group" aria-label="Keypad nominal">
           {KEYS.map(k => <button key={k} type="button" onClick={() => change(amount + k)} className={keyClass}>{k}</button>)}

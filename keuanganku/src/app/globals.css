@@ -80,3 +80,54 @@ dialog::backdrop { background: rgb(4 8 7 / 0.6); backdrop-filter: blur(6px); }
 .bg-brand { background-color: var(--brand); }
 .bg-hero { background-image: var(--hero); }
 .shadow-soft { box-shadow: var(--shadow-soft); }
+
+.select-chevron {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237f938a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right 12px center;
+  background-repeat: no-repeat;
+}
+
+/* Safari iPhone/iPad: kolom tanggal punya lebar minimum & rata tengah bawaan, sehingga keluar dari grid. */
+@supports (-webkit-touch-callout: none) {
+  input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; text-align: left; }
+  input[type="date"]::-webkit-date-and-time-value { margin: 0; text-align: left; }
+}
+
+/* Safari iPhone: jangan membesarkan teks sendiri saat ponsel diputar. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* ---- Navigasi kaca. Lapisan kaca dipisah dari isinya: Safari tidak mendukung backdrop-filter bertumpuk. ---- */
+:root {
+  --glass: rgb(255 255 255 / 0.62);
+  --glass-edge: rgb(255 255 255 / 0.9);
+  --glass-rim: rgb(16 32 26 / 0.1);
+  --bubble: linear-gradient(180deg, rgb(11 115 80 / 0.12), rgb(11 115 80 / 0.2));
+}
+.dark {
+  --glass: rgb(20 30 26 / 0.58);
+  --glass-edge: rgb(255 255 255 / 0.22);
+  --glass-rim: rgb(255 255 255 / 0.1);
+  --bubble: linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(95 211 160 / 0.12));
+}
+.glass {
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid var(--glass-rim);
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -8px 16px -12px var(--glass-edge), 0 16px 40px -12px rgb(0 0 0 / 0.45);
+}
+.glass-bubble {
+  background: var(--bubble);
+  box-shadow: inset 0 1px 1px var(--glass-edge), inset 0 0 0 1px var(--glass-rim), inset 0 -6px 10px -8px var(--glass-edge);
+  transition: transform 460ms cubic-bezier(0.3, 1.35, 0.5, 1), box-shadow 200ms;
+  will-change: transform;
+}
+.glass-bubble[data-dragging] {
+  transition: transform 70ms linear, box-shadow 200ms;
+  box-shadow: inset 0 1px 1px var(--glass-edge), inset 0 0 0 1px var(--glass-edge), inset 0 -8px 14px -8px var(--glass-edge), 0 10px 24px -8px rgb(0 0 0 / 0.5);
+}
+.glass-add {
+  background: linear-gradient(180deg, #12805b, #0a6849);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.4), inset 0 -6px 10px -8px rgb(255 255 255 / 0.4), 0 6px 16px -6px rgb(0 0 0 / 0.5);
+}
+@media (prefers-reduced-transparency: reduce) { .glass { background: var(--surface); backdrop-filter: none; } }
+@media (prefers-reduced-motion: reduce) { .glass-bubble, .glass-bubble[data-dragging] { transition: none; } }

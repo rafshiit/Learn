@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  ChartPie, ChevronRight, FileDown, Home, LayoutGrid, List, LogOut, Monitor, Moon, PiggyBank, Plus, Settings, Sun, Tags,
+  ChartPie, ChevronRight, FileDown, Home, List, LogOut, Monitor, Moon, PiggyBank, Plus, Settings, Sun, Tags,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -9,6 +9,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { TxType } from '@/lib/types';
 import { SessionExpired } from './connect';
 import { DataProvider, useApp } from './data';
+import { GlassNav } from './glass-nav';
 import { TxForm } from './tx-form';
 import { Button, cx, Mascot, Modal, Spinner } from './ui';
 
@@ -114,15 +115,11 @@ export function Avatar({ className }: { className?: string }) {
     : <span className={cx('grid size-10 place-items-center rounded-2xl bg-brand font-display font-bold text-white', className)}>{(data.settings.nickname || data.me.name || 'K')[0].toUpperCase()}</span>;
 }
 
-const tabClass = (active: boolean) => cx(
-  'relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[22px] text-[11px] font-bold transition',
-  'focus-visible:outline-2 focus-visible:outline-accent',
-  active ? 'bg-accent-soft text-accent' : 'text-muted hover:text-ink');
-
 function useNav() {
   const pathname = usePathname();
   const { data, expired } = useApp();
   return {
+    pathname,
     at: (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href)),
     pending: data?.transactions.filter(t => t.status === 'pending').length || 0,
     canAdd: !!data && !expired,
@@ -134,7 +131,7 @@ const SIDE = [
   { href: '/statistik', label: 'Statistik', icon: ChartPie }, ...MORE,
 ];
 
-/** Navigasi layar lebar (≥ 1024px); di bawah itu yang dipakai BottomNav. */
+/** Navigasi layar lebar (≥ 1024px); di bawah itu yang dipakai GlassNav. */
 function Sidebar({ onAdd }: { onAdd: () => void }) {
   const { at, pending, canAdd } = useNav();
   return (
@@ -162,40 +159,10 @@ function Sidebar({ onAdd }: { onAdd: () => void }) {
   );
 }
 
-function BottomNav({ onAdd, onMore }: { onAdd: () => void; onMore: () => void }) {
-  const { at, pending, canAdd } = useNav();
-  const tab = (href: string, label: string, Icon: typeof Home, badge = 0) => (
-    <Link href={href} aria-current={at(href) ? 'page' : undefined} className={tabClass(at(href))}>
-      <Icon size={21} aria-hidden />{label}
-      {badge > 0 && (
-        <span className="absolute right-2 top-1 rounded-full bg-critical px-1.5 text-[10px] leading-4 text-white tabular dark:text-black">
-          {badge}<span className="sr-only"> perlu konfirmasi</span>
-        </span>
-      )}
-    </Link>
-  );
-
-  return (
-    <nav aria-label="Navigasi utama" className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[448px] px-4 pb-3 lg:hidden">
-      <div className="flex items-center gap-1 rounded-[30px] border border-line bg-surface p-1.5 shadow-[0_16px_40px_-12px_rgb(0_0_0/0.35)]">
-        {tab('/', 'Beranda', Home)}
-        {tab('/transaksi', 'Transaksi', List, pending)}
-        <button onClick={onAdd} disabled={!canAdd} aria-label="Tambah transaksi"
-          className="-mt-9 grid size-[68px] shrink-0 place-items-center rounded-3xl border-4 border-surface bg-brand text-white shadow-lg transition hover:brightness-110 active:scale-95 focus-visible:outline-2 focus-visible:outline-accent motion-reduce:active:scale-100">
-          <Plus size={28} aria-hidden />
-        </button>
-        {tab('/statistik', 'Statistik', ChartPie)}
-        <button onClick={onMore} aria-haspopup="dialog" className={tabClass(MORE.some(m => at(m.href)))}>
-          <LayoutGrid size={21} aria-hidden />Lainnya
-        </button>
-      </div>
-    </nav>
-  );
-}
-
 function Shell({ children }: { children: ReactNode }) {
   const [sheet, setSheet] = useState<TxType | 'more' | null>(null);
   const { loading, error, data, reload, expired } = useApp();
+  const { pathname, pending, canAdd } = useNav();
   const close = () => setSheet(null);
 
   return (
@@ -215,7 +182,7 @@ function Shell({ children }: { children: ReactNode }) {
           </div>
         ) : <AddCtx.Provider value={setSheet}>{children}</AddCtx.Provider>}
       </main>
-      <BottomNav onAdd={() => setSheet('expense')} onMore={() => setSheet('more')} />
+      <GlassNav pathname={pathname} pending={pending} canAdd={canAdd} moreOpen={sheet === 'more'} onAdd={() => setSheet('expense')} onMore={() => setSheet('more')} />
       <TxForm open={sheet === 'expense' || sheet === 'income'} initialType={sheet === 'income' ? 'income' : 'expense'} onClose={close} />
       <MoreSheet open={sheet === 'more'} onClose={close} />
     </div>
