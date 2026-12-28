@@ -46,6 +46,8 @@ export default function AnggaranPage() {
   return (
     <>
       <PageHeader title="Anggaran" subtitle="Batas pengeluaran bulanan per kategori. Ketik nominal lalu tekan Enter untuk menyimpan; isi 0 untuk menghapus." />
+      <div className="lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-5">
+      <div className="lg:sticky lg:top-8">
       <div className="mb-4"><PeriodStepper range={picked || periodAt(payday)} onChange={setPicked} /></div>
 
       <Card className="mb-5">
@@ -64,12 +66,14 @@ export default function AnggaranPage() {
           </div>
         )}
       </Card>
+      </div>
 
       <Card>
         <ul className="divide-y divide-line">
           {rows.map(r => <BudgetRow key={r.cat.id} cat={r.cat} spent={r.spent} budget={r.budget} />)}
         </ul>
       </Card>
+      </div>
     </>
   );
 }
@@ -98,7 +102,7 @@ function BudgetRow({ cat, spent, budget }: { cat: Category; spent: number; budge
   const barColor = st?.tone === 'critical' ? 'bg-critical' : st?.tone === 'warning' ? 'bg-warning' : 'bg-good';
 
   return (
-    <li className="grid gap-3 py-5 first:pt-0 last:pb-0">
+    <li className="grid gap-3 py-5 first:pt-0 last:pb-0 xl:grid-cols-[minmax(0,1fr)_200px] xl:items-center xl:gap-6">
       <div className="min-w-0 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <IconTile icon={cat.icon} color={cat.color} />

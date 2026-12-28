@@ -1,5 +1,3 @@
-import 'server-only';
-import { randomId } from './crypto';
 import { todayLocal } from './format';
 import { fallbackCategory } from './parser';
 import type { Category, Transaction, TxType } from './types';
@@ -25,7 +23,7 @@ export function sampleTransactions(cats: Category[]): Transaction[] {
     if (day > today) return;
     const cat = cats.find(c => c.type === type && match.test(c.name)) || fallbackCategory(type, cats);
     out.push({
-      id: randomId(), date: new Date(`${day}T12:00:00+07:00`).toISOString(), type, amount: Math.round(amount / 1000) * 1000,
+      id: crypto.randomUUID(), date: new Date(`${day}T12:00:00+07:00`).toISOString(), type, amount: Math.round(amount / 1000) * 1000,
       categoryId: cat?.id || '', description, merchant: '', source: 'manual', sourceEmail: '', status: 'approved',
       messageId: '', subject: '', parser: 'manual', createdAt: new Date().toISOString(),
     });

@@ -12,7 +12,7 @@ export function Card({ children, className, title, action }: { children: ReactNo
     <section className={cx('rounded-[28px] bg-surface p-5 shadow-soft', className)}>
       {(title || action) && (
         <div className="mb-4 flex items-center justify-between gap-3">
-          {title && <h2 className="min-w-0 font-display text-[15px] font-bold leading-snug [&_svg]:shrink-0">{title}</h2>}
+          {title && <h2 className="min-w-0 font-display text-[17px] font-bold leading-snug [&_svg]:shrink-0">{title}</h2>}
           {action}
         </div>
       )}
@@ -153,7 +153,7 @@ export function Modal({ open, onClose, title, children, footer, wide }:
 
   return (
     <dialog ref={ref} onClose={onClose} onCancel={onClose}
-      className={cx('mx-auto mb-0 mt-auto w-full max-w-[448px] rounded-t-[32px] bg-surface p-0 text-ink shadow-2xl', wide && 'max-w-[640px]')}>
+      className={cx('mx-auto mb-0 mt-auto w-full max-w-[448px] rounded-t-[32px] bg-surface p-0 text-ink shadow-2xl lg:mb-auto lg:rounded-[32px]', wide && 'max-w-[640px]')}>
       {open && (
         <div className="flex max-h-[88vh] flex-col">
           <div className="flex items-center justify-between px-5 pb-2 pt-5">
@@ -196,12 +196,12 @@ export function IconTile({ icon, color = '#8b929e', className }: { icon?: string
 export function Mascot({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={cx('size-14 shrink-0', className)} aria-hidden>
-      <path d="M14 18 42 8q5-1.500 6 3l2 9z" fill="#fbbf24" />
-      <rect x="6" y="16" width="52" height="42" rx="14" fill="#8b5cf6" />
-      <path d="M6 30v-1q0-13 14-13h24q14 0 14 13v1z" fill="#a78bfa" />
-      <circle cx="23" cy="37" r="3" fill="#1e1b3a" /><circle cx="41" cy="37" r="3" fill="#1e1b3a" />
-      <path d="M27 43q5 5 10 0" fill="none" stroke="#1e1b3a" strokeWidth="2.500" strokeLinecap="round" />
-      <circle cx="16" cy="43" r="3" fill="#f472b6" /><circle cx="48" cy="43" r="3" fill="#f472b6" />
+      <path d="M14 18 42 8q5-1.500 6 3l2 9z" fill="#d9f2e6" />
+      <rect x="6" y="16" width="52" height="42" rx="14" fill="#1f9d6f" />
+      <path d="M6 30v-1q0-13 14-13h24q14 0 14 13v1z" fill="#46c08f" />
+      <circle cx="23" cy="37" r="3" fill="#08251a" /><circle cx="41" cy="37" r="3" fill="#08251a" />
+      <path d="M27 43q5 5 10 0" fill="none" stroke="#08251a" strokeWidth="2.500" strokeLinecap="round" />
+      <circle cx="16" cy="43" r="3" fill="#8fe3bf" /><circle cx="48" cy="43" r="3" fill="#8fe3bf" />
     </svg>
   );
 }

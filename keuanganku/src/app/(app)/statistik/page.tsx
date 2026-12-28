@@ -50,11 +50,13 @@ export default function StatistikPage() {
       <div className="space-y-4">
         <FilterBar />
 
+        <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0">
         <Card className="space-y-5">
           <Segmented value={type} onChange={setType} options={[{ value: 'expense', label: 'Pengeluaran' }, { value: 'income', label: 'Pemasukan' }]} />
           {view.slices[type].length ? <CategoryDonut slices={view.slices[type]} /> : <Empty title={`Belum ada ${type === 'expense' ? 'pengeluaran' : 'pemasukan'} di periode ini`} />}
         </Card>
 
+        <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <Fact icon={CalendarDays} tint="bg-sky-500/15 text-sky-700 dark:text-sky-300" label="Rata-rata harian" value={rupiah(view.average)} />
           <Fact icon={PiggyBank} tint="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" label="Rasio tabungan"
@@ -69,12 +71,14 @@ export default function StatistikPage() {
                 <p className="text-xs text-muted">Hari paling boros</p>
                 <p className="text-sm font-bold">{dayName(view.top[0])}</p>
               </div>
-              <span className="shrink-0 font-display text-[13px] font-bold text-critical tabular">{rupiah(view.top[1])}</span>
+              <span className="shrink-0 font-display text-[15px] font-bold text-critical tabular">{rupiah(view.top[1])}</span>
             </div>
           </Card>
         )}
 
         <Card title={data!.settings.payday === 1 ? '6 bulan terakhir' : '6 periode terakhir'}><CashflowChart data={view.history} /></Card>
+        </div>
+        </div>
       </div>
     </>
   );
@@ -85,7 +89,7 @@ function Fact({ icon: Icon, tint, label, value, tone }: { icon: typeof Flame; ti
     <Card className="min-w-0 p-4!">
       <span className={cx('grid size-9 place-items-center rounded-xl', tint)}><Icon size={18} aria-hidden /></span>
       <p className="mt-3 text-xs text-muted">{label}</p>
-      <p className={cx('font-display text-[13px] font-bold tabular sm:text-[15px]', tone)}>{value}</p>
+      <p className={cx('font-display text-[15px] font-bold tabular sm:text-[17px]', tone)}>{value}</p>
     </Card>
   );
 }

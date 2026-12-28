@@ -41,7 +41,7 @@ export function CashflowChart({ data }: { data: CashflowPoint[] }) {
           <span key={s.key} className="flex items-center gap-2"><span className="size-2.5 rounded-full" style={{ background: s.color }} />{s.label}</span>
         ))}
       </div>
-      <div className="h-[220px]" role="img" aria-label="Grafik batang pemasukan dan pengeluaran per periode">
+      <div className="h-[220px] lg:h-[280px]" role="img" aria-label="Grafik batang pemasukan dan pengeluaran per periode">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} barGap={0} barCategoryGap="12%" margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} stroke="var(--grid)" />
@@ -83,7 +83,7 @@ export function CategoryBars({ slices, total }: { slices: Slice[]; total: number
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-3 text-sm">
                 <span className="truncate font-semibold">{s.name}</span>
-                <span className="shrink-0 font-display text-[13px] font-bold tabular">{rupiah(s.value)}</span>
+                <span className="shrink-0 font-display text-[15px] font-bold tabular">{rupiah(s.value)}</span>
               </div>
               <div className="mt-1.5 flex items-center gap-3">
                 <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2" aria-hidden>
@@ -144,8 +144,8 @@ export function BalanceLine({ points }: { points: number[] }) {
   const y = (v: number) => (span ? 36 - ((v - min) / span) * 32 : 20);
   const line = pts.map((v, i) => `${i ? 'L' : 'M'}${((i / (pts.length - 1)) * 100).toFixed(2)} ${y(v).toFixed(2)}`).join(' ');
   return (
-    <div className="relative mr-1.5 h-14" aria-hidden>
-      <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="size-full">
+    <div className="relative mr-1.5 h-14 lg:h-auto lg:min-h-24 lg:flex-1" aria-hidden>
+      <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="size-full lg:absolute lg:inset-0">
         <path d={`${line} L100 40 L0 40 Z`} fill="white" fillOpacity={0.16} />
         <path d={line} fill="none" stroke="white" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
       </svg>

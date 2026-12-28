@@ -3,12 +3,13 @@ import { connection } from 'next/server';
 import { env } from '@/lib/env';
 import { decodeIdToken, exchangeCode } from '@/lib/google';
 import { consumeState } from '@/lib/oauth-state';
+import { connectGmail, getDb } from '@/lib/repo';
 import { saveSession } from '@/lib/session';
 
 export async function GET(req: NextRequest) {
   await connection();
   const origin = req.nextUrl.origin;
-  const fail = (msg: string) => NextResponse.redirect(`${env.appUrl(origin)}/login?error=${encodeURIComponent(msg)}`);
+  const fail = (msg: string) => NextResponse.redirect(`${env.appUrl(origin)}/pengaturan?error=${encodeURIComponent(msg)}`);
   const p = req.nextUrl.searchParams;
 
   if (p.get('error')) return fail('Login dibatalkan.');
@@ -30,7 +31,14 @@ export async function GET(req: NextRequest) {
       refreshToken: t.refresh_token, accessToken: t.access_token,
       expiresAt: Date.now() + t.expires_in * 1000, sheetId: '',
     });
-    return NextResponse.redirect(`${env.appUrl(origin)}/`);
+
+    // Login tetap berhasil walau Gmail tidak ikut terhubung.
+    let gmail = '';
+    if (t.scope.includes('gmail.readonly')) {
+      try { if (await connectGmail((await getDb()).db, email, t)) gmail = '&gmail=1'; }
+      catch (e) { console.error('Gmail tidak ikut terhubung:', e); }
+    }
+    return NextResponse.redirect(`${env.appUrl(origin)}/pengaturan?login=${encodeURIComponent(email)}${gmail}`);
   } catch (e) {
     console.error(e);
     return fail(e instanceof Error ? e.message : 'Login gagal.');

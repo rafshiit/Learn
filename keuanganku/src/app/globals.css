@@ -1,45 +1,45 @@
 @import "tailwindcss";
 
-/* Dark mode dikendalikan class .dark di <html> (toggle manual + default mengikuti sistem). */
+/* Dark mode dikendalikan class .dark di <html> (toggle manual, default gelap). */
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg: #f8f5ff;
+  --bg: #f3f7f5;
   --surface: #ffffff;
-  --surface-2: #f3effc;
-  --border: #e9e3f6;
-  --text: #1e1b3a;
-  --muted: #69647f;
-  --accent: #7c3aed;
-  --accent-soft: #ede9fe;
-  /* gradien: teks putih di atasnya tetap terbaca (kontras ≥ 4.5:1) */
-  --brand: linear-gradient(120deg, #7c3aed, #db2777 60%, #cf4510);
-  --hero: linear-gradient(135deg, #6d5bef, #c026d3 48%, #db2777 72%, #cf4510);
-  --shadow-soft: 0 1px 2px rgb(30 27 58 / 0.04), 0 8px 24px -12px rgb(91 33 182 / 0.18);
+  --surface-2: #e9f0ed;
+  --border: #d7e2dd;
+  --text: #10201a;
+  --muted: #52655d;
+  --accent: #0b7350;
+  --accent-soft: #d6eee3;
+  /* teks putih di atasnya tetap terbaca (kontras ≥ 4.5:1) */
+  --brand: #0b7350;
+  --hero: linear-gradient(160deg, #11533d, #0b3327);
+  --shadow-soft: 0 1px 2px rgb(16 32 26 / 0.05), 0 8px 24px -14px rgb(16 32 26 / 0.18);
   --series-income: #10b981;
   --series-expense: #f43f5e;
-  --grid: #ece7f7;
+  --grid: #dfe8e4;
   --pos-text: #047857;
   /* status */
   --good: #047857;
   --warning: #9a5b00;
-  --critical: #d11a44;
+  --critical: #c2153c;
   color-scheme: light;
 }
 
 .dark {
-  --bg: #120f20;
-  --surface: #1c1830;
-  --surface-2: #28223f;
-  --border: #342d50;
-  --text: #f3f0ff;
-  --muted: #a9a2c4;
-  --accent: #b79bff;
-  --accent-soft: #33275c;
-  --shadow-soft: 0 8px 24px -12px rgb(0 0 0 / 0.5);
+  --bg: #0a100e;
+  --surface: #121a17;
+  --surface-2: #1c2723;
+  --border: #283631;
+  --text: #e8f0ec;
+  --muted: #95a8a0;
+  --accent: #5fd3a0;
+  --accent-soft: #16382b;
+  --shadow-soft: 0 8px 24px -12px rgb(0 0 0 / 0.6);
   --series-income: #34d399;
   --series-expense: #fb7185;
-  --grid: #2e2847;
+  --grid: #1f2b27;
   --pos-text: #34d399;
   --good: #34d399;
   --warning: #fbbf24;
@@ -62,8 +62,8 @@
   --color-income: var(--series-income);
   --color-expense: var(--series-expense);
   --color-pos: var(--pos-text);
-  --font-sans: var(--font-jakarta), system-ui, sans-serif;
-  --font-display: var(--font-unbounded), var(--font-jakarta), sans-serif;
+  --font-sans: var(--font-hanken), system-ui, sans-serif;
+  --font-display: var(--font-hanken), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
@@ -75,8 +75,8 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 /* scrollbar halus */
 * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
 
-dialog::backdrop { background: rgb(30 27 58 / 0.45); backdrop-filter: blur(6px); }
+dialog::backdrop { background: rgb(4 8 7 / 0.6); backdrop-filter: blur(6px); }
 
-.bg-brand { background-image: var(--brand); }
+.bg-brand { background-color: var(--brand); }
 .bg-hero { background-image: var(--hero); }
 .shadow-soft { box-shadow: var(--shadow-soft); }

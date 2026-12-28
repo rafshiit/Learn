@@ -4,12 +4,13 @@ import { connection } from 'next/server';
 import { ZodError } from 'zod';
 import { decrypt, encrypt, randomId } from './crypto';
 import { DEFAULT_CATEGORIES, DEFAULT_SETTINGS } from './defaults';
-import { GoogleAuthError, GoogleApiError, refreshAccessToken } from './google';
+import { GoogleAuthError, GoogleApiError, refreshAccessToken, type TokenResponse } from './google';
 import { clearSession, getSession, saveSession, type Session } from './session';
 import { appendRows, deleteRows, findOrCreateDatabase, readAll, replaceTables, updateRows, upsertRows, type Db, type Row } from './sheets';
 import type {
   AccountStatus, AiProvider, Budget, Category, ConnectedAccountPublic, Settings, SettingsPublic, Transaction, TxStatus, TxType,
 } from './types';
+import { MAX_GMAIL_ACCOUNTS } from './types';
 
 // ================================================================ HTTP helpers
 
@@ -116,6 +117,7 @@ export async function listCategories(db: Db): Promise<Category[]> {
   return (await readAll(db, 'categories')).map(rowToCat);
 }
 export const addCategory = (db: Db, c: Category) => appendRows(db, 'categories', [catToRow(c)]);
+export const addCategories = (db: Db, cs: Category[]) => appendRows(db, 'categories', cs.map(catToRow));
 export const updateCategory = (db: Db, c: Category) => updateRows(db, 'categories', [catToRow(c)]);
 export const deleteCategory = (db: Db, id: string) => deleteRows(db, 'categories', [id]);
 
@@ -125,6 +127,7 @@ export async function listBudgets(db: Db): Promise<Budget[]> {
   return (await readAll(db, 'budgets')).map(r => ({ id: str(r.id), categoryId: str(r.categoryId), amount: Number(r.amount) || 0 }));
 }
 export const upsertBudget = (db: Db, b: Budget) => upsertRows(db, 'budgets', [{ ...b }]);
+export const upsertBudgets = (db: Db, bs: Budget[]) => upsertRows(db, 'budgets', bs.map(b => ({ ...b })));
 export const deleteBudgets = (db: Db, ids: string[]) => deleteRows(db, 'budgets', ids);
 
 // ================================================================ Pengaturan
@@ -195,6 +198,24 @@ export function toPublic(a: ConnectedAccount): ConnectedAccountPublic {
   return { id: a.id, email: a.email, status: a.status, lastSync: a.lastSync, connectedAt: a.connectedAt, lastError: a.lastError };
 }
 export const saveAccount = (db: Db, a: ConnectedAccount) => upsertRows(db, 'accounts', [{ ...a }]);
+/** Simpan (atau perbarui) akun Gmail dari hasil OAuth. false = batas akun tercapai. */
+export async function connectGmail(db: Db, email: string, t: TokenResponse): Promise<boolean> {
+  const accounts = await listAccounts(db);
+  const existing = accounts.find(a => a.email === email);
+  if (!existing && accounts.length >= MAX_GMAIL_ACCOUNTS) return false;
+  await saveAccount(db, {
+    id: existing?.id || randomId(),
+    email,
+    refreshToken: await encrypt(t.refresh_token || ''),
+    accessToken: await encrypt(t.access_token),
+    expiresAt: Date.now() + t.expires_in * 1000,
+    status: 'active',
+    lastSync: existing?.lastSync || '',
+    connectedAt: existing?.connectedAt || new Date().toISOString(),
+    lastError: '',
+  });
+  return true;
+}
 export const deleteAccount = (db: Db, id: string) => deleteRows(db, 'accounts', [id]);
 
 // ================================================================ Email yang sudah diproses (anti duplikat)

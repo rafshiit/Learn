@@ -26,6 +26,7 @@ export function ProfileBudget() {
   const s = data!.settings;
   const [nickname, setNickname] = useState(s.nickname);
   const [monthly, setMonthly] = useState(s.monthlyBudget);
+  const [opening, setOpening] = useState(String(s.openingBalance || ''));
   const [payday, setPayday] = useState(s.payday);
   const [saving, setSaving] = useState(false);
 
@@ -33,7 +34,7 @@ export function ProfileBudget() {
     e.preventDefault();
     setSaving(true);
     try {
-      await api('/api/settings', { method: 'PUT', json: { nickname: nickname.trim(), monthlyBudget: monthly, payday } });
+      await api('/api/settings', { method: 'PUT', json: { nickname: nickname.trim(), monthlyBudget: monthly, payday, openingBalance: Number(opening.replace(/[^\d-]/g, '')) || 0 } });
       if (payday !== s.payday) resetFilter();
       toast('Profil & budget disimpan.');
       await reload();
@@ -45,7 +46,10 @@ export function ProfileBudget() {
     <Card title={<span className="flex items-center gap-2"><UserRound size={18} /> Profil &amp; Budget Bulanan</span>}>
       <form className="space-y-4" onSubmit={save}>
         <Field label="Nama panggilan" htmlFor="pf-nick">
-          <Input id="pf-nick" value={nickname} maxLength={30} placeholder={data!.me.name.split(' ')[0]} onChange={e => setNickname(e.target.value)} />
+          <Input id="pf-nick" value={nickname} maxLength={30} placeholder={data!.me.name.split(' ')[0] || 'Namamu'} onChange={e => setNickname(e.target.value)} />
+        </Field>
+        <Field label="Saldo awal (Rp)" htmlFor="pf-opening" hint="Dipakai untuk menghitung Saldo Akhir.">
+          <Input id="pf-opening" value={opening} placeholder="0" onChange={e => setOpening(e.target.value)} className="tabular" />
         </Field>
         <Field label="Budget pengeluaran bulanan" htmlFor="pf-month" hint="Kosongkan untuk mematikan.">
           <Money id="pf-month" value={monthly} onChange={setMonthly} placeholder="5.000.000" />

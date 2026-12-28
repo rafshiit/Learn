@@ -1,6 +1,7 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { MODE_KEY, type Mode } from '@/lib/local-store';
 import { periodAt } from '@/lib/period';
 import type { Budget, Category, ConnectedAccountPublic, SettingsPublic, Transaction } from '@/lib/types';
 
@@ -18,6 +19,11 @@ export interface GlobalFilter { from: string; to: string; source: string }
 interface Toast { id: number; kind: 'ok' | 'error'; text: string }
 
 interface Ctx {
+  /** local = tanpa login, data di browser; cloud = Google Sheet. */
+  mode: Mode;
+  /** Sesi Google habis (bukan pengguna tanpa login). */
+  expired: boolean;
+  useLocal: () => void;
   data: AppData | null;
   error: string;
   loading: boolean;
@@ -76,32 +82,61 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), kind === 'error' ? 7000 : 3500);
   }, []);
 
+  const [mode, setMode] = useState<Mode>('local');
+  const [expired, setExpired] = useState(false);
+  const modeRef = useRef<Mode>('cloud'); // dianggap cloud sampai server menjawab 401
+  const pickMode = useCallback((m: Mode) => {
+    modeRef.current = m;
+    setMode(m);
+    localStorage.setItem(MODE_KEY, m);
+  }, []);
+
   const api = useCallback(async <T,>(url: string, init: RequestInit & { json?: unknown } = {}): Promise<T> => {
     const { json, ...rest } = init;
+    const local = async () => (await import('@/lib/local-api')).localApi(rest.method || 'GET', url, json) as T;
+    if (modeRef.current === 'local') return local();
     const res = await fetch(url, {
       ...rest,
       headers: { ...(json !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(rest.headers || {}) },
       body: json !== undefined ? JSON.stringify(json) : rest.body,
     });
-    if (res.status === 401) { window.location.href = '/login'; throw new Error('Sesi berakhir.'); }
+    if (res.status === 401) {
+      // Pernah terhubung → jangan diam-diam tampilkan data kosong.
+      if (localStorage.getItem(MODE_KEY) === 'cloud') { setExpired(true); throw new Error('Sesi Google berakhir.'); }
+      pickMode('local');
+      return local();
+    }
     const body = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(body.error || `Gagal (${res.status})`);
     return body as T;
-  }, []);
+  }, [pickMode]);
 
   const reload = useCallback(async () => {
     try {
-      setData(await api<AppData>('/api/data'));
+      const next = await api<AppData>('/api/data');
+      if (modeRef.current === 'cloud') pickMode('cloud');
+      setData(next);
       setError('');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Gagal memuat data.');
     } finally {
       setLoading(false);
     }
-  }, [api]);
+  }, [api, pickMode]);
+
+  const useLocal = useCallback(() => {
+    pickMode('local');
+    setExpired(false);
+    resetFilter(); // filter sumber bisa menunjuk akun Gmail yang tidak ada di sini
+    setData(null);
+    setLoading(true);
+    void reload();
+  }, [pickMode, reload, resetFilter]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- muat data awal dari server
+    // Pengguna tanpa login tidak perlu bertanya ke server, kecuali baru kembali dari login Google.
+    if (localStorage.getItem(MODE_KEY) === 'local' && !new URLSearchParams(location.search).has('login')) modeRef.current = 'local';
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- muat data awal
     void reload();
   }, [reload]);
 
@@ -111,7 +146,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return data?.accounts.find(a => a.id === source)?.email || 'Akun terputus';
   }, [data]);
 
-  const value: Ctx = { data, error, loading, reload, api, toast, filter, setFilter, resetFilter, catById, sourceLabel };
+  const value: Ctx = { mode, expired, useLocal, data, error, loading, reload, api, toast, filter, setFilter, resetFilter, catById, sourceLabel };
 
   return (
     <DataCtx.Provider value={value}>

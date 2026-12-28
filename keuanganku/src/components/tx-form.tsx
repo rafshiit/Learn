@@ -35,6 +35,8 @@ export function TxForm({ open, onClose, tx, initialType = 'expense' }: { open: b
     setDescription(tx?.description || '');
     setMerchant(tx?.merchant || '');
     /* eslint-enable react-hooks/set-state-in-effect */
+    // showModal() memfokuskan tombol Tutup; di desktop keypad disembunyikan, jadi nominal harus langsung bisa diketik.
+    if (matchMedia('(min-width: 64rem) and (pointer: fine)').matches) document.getElementById('tx-amount')?.focus();
   }, [open, tx, initialType]);
 
   // pastikan kategori cocok dengan jenis
@@ -110,10 +112,10 @@ export function TxForm({ open, onClose, tx, initialType = 'expense' }: { open: b
         </div>
         <fieldset className="min-w-0">
           <legend className="mb-1 text-[13px] font-bold">Kategori</legend>
-          <div ref={catRow} className="-mx-5 flex snap-x gap-2 overflow-x-auto px-5 py-1 [scrollbar-width:none]">
+          <div ref={catRow} className="-mx-5 flex snap-x gap-2 overflow-x-auto px-5 py-1 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-5 lg:px-0">
             {cats.map(c => (
               <label key={c.id} title={c.name}
-                className="relative flex w-[78px] shrink-0 cursor-pointer snap-start flex-col items-center gap-1 rounded-2xl border-2 border-transparent bg-surface-2 px-1 py-2 text-muted transition has-checked:border-accent has-checked:bg-accent-soft has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-accent">
+                className="relative flex w-[78px] shrink-0 lg:w-auto cursor-pointer snap-start flex-col items-center gap-1 rounded-2xl border-2 border-transparent bg-surface-2 px-1 py-2 text-muted transition has-checked:border-accent has-checked:bg-accent-soft has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-accent">
                 <input type="radio" name="tx-cat" className="sr-only" checked={c.id === validCat} onChange={() => setCategoryId(c.id)} />
                 <span className="text-xl" aria-hidden>{c.icon}</span>
                 <span className="line-clamp-2 w-full text-center text-[11px] font-semibold leading-tight">{c.name}</span>
@@ -125,7 +127,7 @@ export function TxForm({ open, onClose, tx, initialType = 'expense' }: { open: b
           <Input aria-label="Deskripsi" value={description} maxLength={200} placeholder="Deskripsi" onChange={e => setDescription(e.target.value)} className="min-w-0" />
           <Input aria-label="Tanggal" type="date" value={date} onChange={e => setDate(e.target.value)} required className="min-w-0" />
         </div>
-        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Keypad nominal">
+        <div className="grid grid-cols-3 gap-2 lg:pointer-fine:hidden" role="group" aria-label="Keypad nominal">
           {KEYS.map(k => <button key={k} type="button" onClick={() => change(amount + k)} className={keyClass}>{k}</button>)}
           <button type="button" onClick={() => change(amount.slice(0, -1))} aria-label="Hapus satu angka" className={keyClass}><Delete size={20} aria-hidden /></button>
         </div>

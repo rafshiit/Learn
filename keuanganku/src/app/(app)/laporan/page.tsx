@@ -5,14 +5,19 @@ import { useMemo, useState } from 'react';
 import { useApp } from '@/components/data';
 import { FilterBar } from '@/components/filter-bar';
 import { Card, cx, Empty, PageHeader, Select } from '@/components/ui';
+import { downloadBlob } from '@/lib/download';
 import { filterTx, localDay, rupiah } from '@/lib/format';
 
 const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
-const exportBtn = 'inline-flex h-12 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold';
+const exportBtn = 'inline-flex h-12 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold disabled:opacity-50';
+const primary = 'bg-brand text-white hover:brightness-110';
+const secondary = 'border border-line hover:bg-surface-2';
+const xlsxLabel = <><FileSpreadsheet size={16} aria-hidden /> Excel (.xlsx)</>;
+const csvLabel = <><FileText size={16} aria-hidden /> CSV</>;
 
 export default function LaporanPage() {
-  const { data, filter } = useApp();
+  const { data, filter, mode, toast } = useApp();
   const [status, setStatus] = useState<'approved' | 'all'>('approved');
 
   const summary = useMemo(() => {
@@ -31,6 +36,16 @@ export default function LaporanPage() {
 
   if (!data) return null;
 
+  // Tanpa login: file dibuat di browser, data tidak dikirim ke server.
+  async function exportLocal(format: 'csv' | 'xlsx') {
+    try {
+      const { exportName, exportRows, toCsv, toXlsx } = await import('@/lib/export-file');
+      const query = { ...filter, status };
+      const rows = exportRows(data!.transactions, data!.categories, data!.accounts, query);
+      downloadBlob(new Blob([format === 'csv' ? toCsv(rows) : await toXlsx(rows)]), exportName(query, format));
+    } catch (e) { toast(e instanceof Error ? e.message : 'Gagal membuat file.', 'error'); }
+  }
+
   const q = new URLSearchParams({ from: filter.from, to: filter.to, source: filter.source, status });
   const total = summary.rows.reduce((s, [, m]) => ({ income: s.income + m.income, expense: s.expense + m.expense }), { income: 0, expense: 0 });
 
@@ -38,19 +53,21 @@ export default function LaporanPage() {
     <>
       <PageHeader title="Laporan & Export" subtitle="Unduh riwayat transaksi sesuai filter bulan dan akun." />
 
-      <Card className="mb-5 space-y-2">
+      <div className="lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-5">
+      <Card className="mb-5 space-y-2 lg:sticky lg:top-8 lg:mb-0">
         <FilterBar />
         <Select aria-label="Status" value={status} onChange={e => setStatus(e.target.value as typeof status)}>
           <option value="approved">Hanya yang masuk laporan</option>
           <option value="all">Termasuk perlu konfirmasi &amp; diabaikan</option>
         </Select>
         <div className="grid grid-cols-2 gap-2 pt-2">
-          <a href={`/api/export?${q}&format=xlsx`} className={cx(exportBtn, 'bg-brand text-white hover:brightness-110', !summary.count && 'pointer-events-none opacity-50')}>
-            <FileSpreadsheet size={16} aria-hidden /> Excel (.xlsx)
-          </a>
-          <a href={`/api/export?${q}&format=csv`} className={cx(exportBtn, 'border border-line hover:bg-surface-2', !summary.count && 'pointer-events-none opacity-50')}>
-            <FileText size={16} aria-hidden /> CSV
-          </a>
+          {mode === 'cloud' ? <>
+            <a href={`/api/export?${q}&format=xlsx`} className={cx(exportBtn, primary, !summary.count && 'pointer-events-none opacity-50')}>{xlsxLabel}</a>
+            <a href={`/api/export?${q}&format=csv`} className={cx(exportBtn, secondary, !summary.count && 'pointer-events-none opacity-50')}>{csvLabel}</a>
+          </> : <>
+            <button type="button" onClick={() => exportLocal('xlsx')} disabled={!summary.count} className={cx(exportBtn, primary)}>{xlsxLabel}</button>
+            <button type="button" onClick={() => exportLocal('csv')} disabled={!summary.count} className={cx(exportBtn, secondary)}>{csvLabel}</button>
+          </>}
         </div>
         <p className="pt-1 text-center text-[13px] text-muted">{summary.count} transaksi akan diekspor</p>
       </Card>
@@ -65,6 +82,7 @@ export default function LaporanPage() {
           </ul>
         )}
       </Card>
+      </div>
     </>
   );
 }
@@ -79,7 +97,7 @@ function MonthRow({ label, count, income, expense }: { label: string; count: num
       <dl className="mt-2 space-y-1 text-sm tabular [&>div]:flex [&>div]:justify-between [&_dt]:text-muted">
         <div><dt>Pemasukan</dt><dd className="font-semibold text-pos">{rupiah(income)}</dd></div>
         <div><dt>Pengeluaran</dt><dd className="font-semibold">{rupiah(expense)}</dd></div>
-        <div><dt>Selisih</dt><dd className={cx('font-display text-[13px] font-bold', net < 0 && 'text-critical')}>{rupiah(net)}</dd></div>
+        <div><dt>Selisih</dt><dd className={cx('font-display text-[15px] font-bold', net < 0 && 'text-critical')}>{rupiah(net)}</dd></div>
       </dl>
     </li>
   );

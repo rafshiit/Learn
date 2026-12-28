@@ -29,7 +29,7 @@ export function TransactionsView() {
     <>
       <PageHeader title="Transaksi" subtitle="Semua catatan keuangan, termasuk yang terdeteksi otomatis dari email." />
 
-      <div className="mb-5">
+      <div className="mb-5 lg:max-w-md">
         <Segmented value={tab} onChange={v => router.replace(v === 'review' ? '/transaksi?tab=review' : '/transaksi')}
           options={[
             { value: 'all', label: 'Semua Transaksi' },
@@ -93,7 +93,8 @@ function AllTab({ onEdit }: { onEdit: (t: Transaction) => void }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-5 lg:space-y-0">
+      <div className="space-y-4 lg:sticky lg:top-8">
       <Card className="space-y-2">
         <div className="relative">
           <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
@@ -119,14 +120,16 @@ function AllTab({ onEdit }: { onEdit: (t: Transaction) => void }) {
         <Total label="Pengeluaran" value={totals.expense} dot="bg-expense" className="text-critical" />
       </div>
       <p className="px-1 text-[13px] text-muted">{rows.length} transaksi</p>
+      </div>
 
+      <div className="space-y-4">
       {rows.length === 0 ? <Card><Empty icon={<Inbox size={28} />} title="Tidak ada transaksi yang cocok" /></Card> : days.map(([day, txs]) => {
         const net = txs.reduce((s, t) => s + (t.type === 'income' ? t.amount : -t.amount), 0);
         return (
           <Card key={day}>
             <div className="mb-4 flex items-baseline justify-between gap-3 text-[13px] font-bold text-muted">
               <h2>{dayLabel(day)}</h2>
-              <span className="font-display text-xs tabular">{net < 0 ? '−' : '+'} {rupiah(Math.abs(net))}</span>
+              <span className="font-display text-sm tabular">{net < 0 ? '−' : '+'} {rupiah(Math.abs(net))}</span>
             </div>
             <ul className="space-y-4">
               {txs.map(t => {
@@ -141,7 +144,7 @@ function AllTab({ onEdit }: { onEdit: (t: Transaction) => void }) {
                       <p className="truncate text-xs text-muted">{fmtDateTime(t.date)} · {sourceLabel(t.source)}</p>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">
-                      <span className={cx('font-display text-[13px] font-bold leading-6 tabular', t.type === 'income' && 'text-pos')}>
+                      <span className={cx('font-display text-[15px] font-bold leading-6 tabular', t.type === 'income' && 'text-pos')}>
                         {t.type === 'income' ? '+' : '−'} {rupiah(t.amount)}
                       </span>
                       <div className="-mr-2 flex">
@@ -157,6 +160,7 @@ function AllTab({ onEdit }: { onEdit: (t: Transaction) => void }) {
           </Card>
         );
       })}
+      </div>
     </div>
   );
 }
@@ -171,7 +175,7 @@ function Total({ label, value, dot, className }: { label: string; value: number;
   return (
     <div className="min-w-0 rounded-3xl bg-surface p-4 shadow-soft">
       <p className="flex items-center gap-2 text-xs font-semibold text-muted"><span className={cx('size-2 rounded-full', dot)} aria-hidden />{label}</p>
-      <p className={cx('mt-1 font-display text-[13px] font-bold tabular sm:text-[15px]', className)}>{rupiah(value)}</p>
+      <p className={cx('mt-1 font-display text-[15px] font-bold tabular sm:text-[17px]', className)}>{rupiah(value)}</p>
     </div>
   );
 }
@@ -299,7 +303,7 @@ function ReviewTab({ onEdit }: { onEdit: (t: Transaction) => void }) {
                           {!c && <option value="">Pilih kategori…</option>}
                           {cats.map(x => <option key={x.id} value={x.id}>{x.icon} {x.name}</option>)}
                         </Select>
-                        <div className="-ml-7 flex w-[calc(100%+1.75rem)] gap-1.5 *:flex-1 *:px-2">
+                        <div className="-ml-7 flex w-[calc(100%+1.75rem)] gap-1.5 *:flex-1 *:px-2 lg:ml-auto lg:w-auto lg:*:flex-none lg:*:px-3">
                           <Button size="sm" variant="ghost" onClick={() => onEdit(t)}><Pencil size={14} /> Edit</Button>
                           <Button size="sm" variant="secondary" onClick={() => bulk([t.id], 'ignore')} loading={busy === 'ignore' + t.id}><X size={14} /> Abaikan</Button>
                           <Button size="sm" onClick={() => bulk([t.id], 'approve')} loading={busy === 'approve' + t.id}><Check size={14} /> Setujui</Button>

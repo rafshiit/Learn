@@ -4,6 +4,7 @@ import { ArrowDownLeft, ArrowUpRight, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { Avatar, useAddTx } from '@/components/app-shell';
+import { ImportLocal } from '@/components/connect';
 import { DailyBudgetCard, MonthlyBudgetCard } from '@/components/budget-cards';
 import { BalanceLine, CashflowChart, CategoryBars, type CashflowPoint } from '@/components/charts';
 import { useApp } from '@/components/data';
@@ -46,7 +47,7 @@ function HeroStat({ label, value, icon: Icon, tone, onClick }: { label: string; 
       <span className="flex items-center gap-2 text-xs font-bold">
         <span className={cx('grid size-5 shrink-0 place-items-center rounded-full bg-white', tone)}><Icon size={13} strokeWidth={3} aria-hidden /></span>{label}
       </span>
-      <span className="mt-1.5 block font-display text-xs font-bold tabular min-[380px]:text-[13px] sm:text-[15px]">{value}</span>
+      <span className="mt-1.5 block font-display text-sm font-bold tabular min-[380px]:text-base sm:text-[17px]">{value}</span>
       <span className="sr-only">. Ketuk untuk menambah {label.toLowerCase()}</span>
     </button>
   );
@@ -122,12 +123,12 @@ export default function DashboardPage() {
   return (
     <>
       <header className="mb-3 flex items-center gap-3">
-        <Mascot />
+        <Mascot className="lg:hidden" />
         <div className="min-w-0 flex-1">
           <p className="text-sm text-muted">{greeting()}</p>
-          <h1 className="truncate font-display text-[22px] font-bold leading-tight tracking-tight">{data.settings.nickname || data.me.name.split(' ')[0]}</h1>
+          <h1 className="truncate font-display text-[22px] font-bold leading-tight tracking-tight">{data.settings.nickname || data.me.name.split(' ')[0] || 'Keuanganku'}</h1>
         </div>
-        <Link href="/pengaturan" aria-label="Pengaturan" className="rounded-2xl ring-4 ring-surface shadow-soft"><Avatar className="size-12" /></Link>
+        <Link href="/pengaturan" aria-label="Pengaturan" className="rounded-2xl ring-4 ring-surface shadow-soft lg:hidden"><Avatar className="size-12" /></Link>
       </header>
 
       {view.pending > 0 ? (
@@ -138,7 +139,10 @@ export default function DashboardPage() {
         <p className={bubble}>{mascotLine(data, view.net)}</p>
       )}
 
-      <section className="mb-5 space-y-4 rounded-[32px] bg-hero p-6 text-white shadow-[0_24px_48px_-24px_#c026d3]">
+      <ImportLocal />
+
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_400px] lg:gap-5">
+      <section className="mb-5 space-y-4 rounded-[32px] bg-hero p-6 text-white lg:mb-0 lg:flex lg:flex-col shadow-[0_24px_48px_-24px_#000]">
         <div>
           <div className="flex items-center justify-between">
             <h2 className="rounded-full bg-black/15 px-3 py-1.5 text-xs font-bold">Saldo Akhir</h2>
@@ -160,14 +164,16 @@ export default function DashboardPage() {
           <HeroStat label="Pengeluaran" value={money(view.expense)} icon={ArrowUpRight} tone="text-rose-600" onClick={() => addTx('expense')} />
         </div>
         <p className="flex items-baseline justify-between gap-3 text-xs font-bold">
-          Selisih periode ini <span className="font-display text-[13px] tabular">{hidden ? MASK : `${view.net < 0 ? '−' : '+'} ${rupiah(Math.abs(view.net))}`}</span>
+          Selisih periode ini <span className="font-display text-[15px] tabular">{hidden ? MASK : `${view.net < 0 ? '−' : '+'} ${rupiah(Math.abs(view.net))}`}</span>
         </p>
       </section>
 
-      <div className="space-y-5">
-        <DailyBudgetCard />
-        <MonthlyBudgetCard />
-        <FilterBar />
+      <div className="space-y-5 lg:contents lg:space-y-0">
+        <div className="space-y-5">
+          <DailyBudgetCard />
+          <MonthlyBudgetCard />
+          <FilterBar />
+        </div>
 
         <Card title="Pemasukan vs Pengeluaran">
           {view.income + view.expense > 0 ? <CashflowChart data={view.cashflow} />
@@ -178,9 +184,9 @@ export default function DashboardPage() {
           {view.slices.length ? <CategoryBars slices={view.slices.slice(0, 4)} total={view.expense} /> : <Empty title="Belum ada pengeluaran" />}
         </Card>
 
-        <Card title="Transaksi terbaru" action={<Link href="/transaksi" className="shrink-0 text-[13px] font-bold text-accent">Lihat semua</Link>}>
+        <Card className="lg:col-span-2" title="Transaksi terbaru" action={<Link href="/transaksi" className="shrink-0 text-[13px] font-bold text-accent">Lihat semua</Link>}>
           {view.recent.length ? (
-            <ul className="space-y-4">
+            <ul className="space-y-4 lg:grid lg:grid-cols-2 lg:gap-x-10 lg:gap-y-4 lg:space-y-0">
               {view.recent.map(t => {
                 const c = catById.get(t.categoryId);
                 return (
@@ -190,7 +196,7 @@ export default function DashboardPage() {
                       <p className="truncate text-[15px] font-semibold">{t.description || t.merchant || '(tanpa deskripsi)'}</p>
                       <p className="truncate text-xs text-muted">{c?.name || 'Tanpa kategori'} · {fmtDate(t.date)} · {sourceLabel(t.source)}</p>
                     </div>
-                    <span className={cx('shrink-0 font-display text-[13px] font-bold tabular', t.type === 'income' && 'text-pos')}>
+                    <span className={cx('shrink-0 font-display text-[15px] font-bold tabular', t.type === 'income' && 'text-pos')}>
                       {t.type === 'income' ? '+' : '−'} {rupiah(t.amount)}
                     </span>
                   </li>
@@ -199,6 +205,7 @@ export default function DashboardPage() {
             </ul>
           ) : <Empty title="Belum ada transaksi" />}
         </Card>
+      </div>
       </div>
     </>
   );

@@ -3,6 +3,7 @@
 import { Bot, CheckCircle2, ExternalLink, Filter, Mail, OctagonAlert, Plus, RefreshCw, Sheet, Unplug, AlertTriangle } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { ConnectGoogle, ImportLocal } from '@/components/connect';
 import { useApp } from '@/components/data';
 import { Button, Card, Field, Input, PageHeader, Select, StatusPill, Textarea } from '@/components/ui';
 import { DEFAULT_AI_MODEL } from '@/lib/defaults';
@@ -13,7 +14,7 @@ import { DataTools } from './data-tools';
 import { DailyBudget, ProfileBudget } from './profile-budget';
 
 export function SettingsView() {
-  const { data, toast } = useApp();
+  const { data, toast, mode } = useApp();
   const params = useSearchParams();
   const router = useRouter();
 
@@ -21,23 +22,30 @@ export function SettingsView() {
   useEffect(() => {
     const ok = params.get('connected'), err = params.get('error');
     if (ok) toast(`Akun ${ok} berhasil terhubung. Klik "Sync Sekarang" untuk mengambil email.`);
+    const login = params.get('login');
+    if (login) toast(params.get('gmail') ? `${login} terhubung, termasuk Gmail.` : `${login} terhubung. Gmail belum ikut; tambahkan di bawah.`);
     if (err) toast(err, 'error');
-    if (ok || err) router.replace('/pengaturan');
+    if (ok || err || login) router.replace('/pengaturan');
   }, [params, router, toast]);
 
   if (!data) return null;
 
   return (
     <>
-      <PageHeader title="Pengaturan & Integrasi" subtitle="Budget, koneksi Gmail, parser AI, dan data." />
-      <div className="space-y-5">
-        <ProfileBudget />
-        <DailyBudget />
-        <GmailAccounts />
-        <AiParser />
-        <EmailRules />
+      <PageHeader title="Pengaturan & Integrasi" subtitle="Budget, koneksi Google, dan data." />
+      <ImportLocal />
+      <div key={mode} className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0">
+        <div className="space-y-5">
+          <ProfileBudget />
+          <DailyBudget />
+        </div>
+        <div className="space-y-5">
+        <div id="google" className="scroll-mt-4 space-y-5">
+          {mode === 'cloud' ? <><GmailAccounts /><AiParser /><EmailRules /></> : <ConnectGoogle />}
+        </div>
         <DataTools />
-        <DatabaseInfo />
+        {mode === 'cloud' && <DatabaseInfo />}
+        </div>
       </div>
     </>
   );
@@ -65,7 +73,7 @@ function GmailAccounts() {
   }
 
   async function disconnect(acc: ConnectedAccountPublic) {
-    if (!confirm(`Putuskan koneksi ${acc.email}?\n\nAkses aplikasi ke Gmail ini akan dicabut. Transaksi yang sudah tercatat tetap ada.`)) return;
+    if (!confirm(`Putuskan koneksi ${acc.email}?\n\nEmail dari akun ini tidak dibaca lagi. Transaksi yang sudah tercatat tetap ada.`)) return;
     setBusy('del' + acc.id);
     try {
       await api(`/api/accounts/${acc.id}`, { method: 'DELETE' });
@@ -105,7 +113,6 @@ function GmailAccounts() {
         {busy !== 'syncall' && <RefreshCw size={14} />} Sync semua</Button>}>
       <p className="mb-4 text-sm text-muted">
         Hubungkan hingga {MAX_GMAIL_ACCOUNTS} akun Gmail dengan izin <strong>baca saja</strong> (<code className="text-xs">gmail.readonly</code>).
-        Koneksi ini terpisah dari akun yang kamu pakai untuk login aplikasi.
       </p>
 
       <ul className="space-y-3">
@@ -223,7 +230,6 @@ function EmailRules() {
   const [senders, setSenders] = useState(s.senderWhitelist.join('\n'));
   const [subjects, setSubjects] = useState(s.subjectKeywords.join('\n'));
   const [days, setDays] = useState(String(s.syncDays));
-  const [opening, setOpening] = useState(String(s.openingBalance));
   const [saving, setSaving] = useState(false);
 
   async function save(e: React.FormEvent) {
@@ -234,7 +240,7 @@ function EmailRules() {
         method: 'PUT',
         json: {
           senderWhitelist: lines(senders), subjectKeywords: lines(subjects),
-          syncDays: Math.min(Math.max(Number(days) || 30, 1), 365), openingBalance: Number(opening.replace(/[^\d-]/g, '')) || 0,
+          syncDays: Math.min(Math.max(Number(days) || 30, 1), 365),
         },
       });
       toast('Aturan disimpan.');
@@ -254,14 +260,9 @@ function EmailRules() {
           hint="Satu per baris, mis. Transaksi Berhasil, Transfer, Pembayaran. Kosongkan untuk mengambil semua email dari pengirim di atas.">
           <Textarea id="rules-subjects" rows={3} value={subjects} onChange={e => setSubjects(e.target.value)} />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Ambil email (hari terakhir)" htmlFor="rules-days">
-            <Input id="rules-days" type="number" min={1} max={365} value={days} onChange={e => setDays(e.target.value)} />
-          </Field>
-          <Field label="Saldo awal (Rp)" htmlFor="rules-opening" hint="Dipakai untuk menghitung Saldo Akhir.">
-            <Input id="rules-opening" inputMode="numeric" value={opening} onChange={e => setOpening(e.target.value)} className="tabular" />
-          </Field>
-        </div>
+        <Field label="Ambil email (hari terakhir)" htmlFor="rules-days">
+          <Input id="rules-days" type="number" min={1} max={365} value={days} onChange={e => setDays(e.target.value)} />
+        </Field>
         <Button type="submit" loading={saving}>Simpan aturan</Button>
       </form>
     </Card>

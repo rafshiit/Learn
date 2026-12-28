@@ -1,10 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { connection } from 'next/server';
-import { encrypt, randomId } from '@/lib/crypto';
 import { env } from '@/lib/env';
 import { decodeIdToken, exchangeCode } from '@/lib/google';
 import { consumeState } from '@/lib/oauth-state';
-import { getDb, HttpError, listAccounts, saveAccount, type ConnectedAccount } from '@/lib/repo';
+import { connectGmail, getDb, HttpError } from '@/lib/repo';
 import { MAX_GMAIL_ACCOUNTS } from '@/lib/types';
 
 export async function GET(req: NextRequest) {
@@ -25,28 +24,11 @@ export async function GET(req: NextRequest) {
     if (!t.id_token) return go('error', 'Google tidak mengirim alamat email akun.');
     const email = decodeIdToken(t.id_token).email.toLowerCase();
 
-    const accounts = await listAccounts(db);
-    const existing = accounts.find(a => a.email === email);
-    if (!existing && accounts.length >= MAX_GMAIL_ACCOUNTS) {
-      return go('error', `Maksimal ${MAX_GMAIL_ACCOUNTS} akun Gmail.`);
-    }
-
-    const acc: ConnectedAccount = {
-      id: existing?.id || randomId(),
-      email,
-      refreshToken: await encrypt(t.refresh_token),
-      accessToken: await encrypt(t.access_token),
-      expiresAt: Date.now() + t.expires_in * 1000,
-      status: 'active',
-      lastSync: existing?.lastSync || '',
-      connectedAt: existing?.connectedAt || new Date().toISOString(),
-      lastError: '',
-    };
-    await saveAccount(db, acc);
+    if (!(await connectGmail(db, email, t))) return go('error', `Maksimal ${MAX_GMAIL_ACCOUNTS} akun Gmail.`);
     return go('connected', email);
   } catch (e) {
     if (e instanceof HttpError && e.status === 401) {
-      return NextResponse.redirect(`${env.appUrl(req.nextUrl.origin)}/login`);
+      return go('error', 'Sesi Google berakhir. Masuk lagi dulu.');
     }
     console.error(e);
     return go('error', e instanceof Error ? e.message : 'Gagal menghubungkan Gmail.');

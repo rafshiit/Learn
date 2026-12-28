@@ -44,8 +44,9 @@ export function FilterBar({ value, onChange, showSource = true }: { value?: Glob
   const active = ps.find(p => p.range.from === f.from && p.range.to === f.to)?.key || 'custom';
 
   return (
-    <div className="space-y-2">
-      <PeriodStepper range={f} onChange={r => set({ ...f, ...r })} />
+    // Melebar jadi 2–3 kolom mengikuti lebar wadahnya, bukan lebar layar (dipakai juga di kolom samping yang sempit).
+    <div className="@container"><div className="space-y-2 @2xl:grid @2xl:grid-cols-2 @2xl:items-center @2xl:gap-2 @2xl:space-y-0 @4xl:grid-cols-3">
+      <div className="@2xl:col-span-2 @4xl:col-span-1"><PeriodStepper range={f} onChange={r => set({ ...f, ...r })} /></div>
       <div className={showSource ? 'grid grid-cols-2 gap-2' : ''}>
         <Select aria-label="Rentang tanggal" value={active}
           onChange={e => { const p = ps.find(x => x.key === e.target.value); if (p) set({ ...f, ...p.range }); }}>
@@ -60,7 +61,7 @@ export function FilterBar({ value, onChange, showSource = true }: { value?: Glob
         <Input type="date" aria-label="Sampai tanggal" value={f.to} min={f.from} className="min-w-0"
           onChange={e => e.target.value && set({ ...f, to: e.target.value })} />
       </div>
-    </div>
+    </div></div>
   );
 }
 

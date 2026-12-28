@@ -35,14 +35,14 @@ export default function KategoriPage() {
         subtitle="Kata kunci dipakai untuk menandai kategori otomatis saat transaksi terdeteksi dari email."
         actions={<Button onClick={() => { setEditing(null); setOpen(true); }}><Plus size={16} /> Kategori baru</Button>} />
 
-      <div className="mb-5">
+      <div className="mb-5 lg:max-w-md">
         <Segmented value={type} onChange={setType} options={[
           { value: 'expense', label: `Pengeluaran (${data.categories.filter(c => c.type === 'expense').length})` },
           { value: 'income', label: `Pemasukan (${data.categories.filter(c => c.type === 'income').length})` },
         ]} />
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 xl:grid-cols-3">
         {cats.map(c => (
           <Card key={c.id} className="flex flex-col gap-3">
             <div className="flex items-start gap-3">

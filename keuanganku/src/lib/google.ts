@@ -7,6 +7,8 @@ export const LOGIN_SCOPES = [
   'openid', 'email', 'profile',
   // Hanya file yang DIBUAT aplikasi ini (Sheet database), bukan seluruh Drive.
   'https://www.googleapis.com/auth/drive.file',
+  // Sekalian menghubungkan Gmail akun ini; boleh tidak dicentang di layar izin Google.
+  'https://www.googleapis.com/auth/gmail.readonly',
 ];
 
 export const GMAIL_SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/gmail.readonly'];

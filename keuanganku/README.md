@@ -52,8 +52,9 @@ Sudah diisi otomatis: `SESSION_SECRET`, `ENCRYPTION_KEY`, `APP_URL`.
 
 ## 3. Pakai aplikasinya
 
-1. Buka https://keuanganku-flame.vercel.app → **Masuk dengan Google** (akun yang ada di `ALLOWED_EMAILS`). Sheet database dibuat otomatis.
-2. **Pengaturan & Integrasi → Hubungkan akun Google** → pilih Gmail 1, ulangi untuk Gmail 2. Izinnya hanya `gmail.readonly`.
+0. Aplikasi bisa langsung dipakai **tanpa login**: data disimpan di browser perangkat itu saja. Sync Gmail, AI, dan akses dari perangkat lain butuh Google.
+1. **Lainnya → Pengaturan → Hubungkan Google** (akun yang ada di `ALLOWED_EMAILS`). Sheet database dibuat otomatis, Gmail akun itu ikut terhubung, dan data dari perangkat bisa digabungkan lewat tombol **Pindahkan**.
+2. **Pengaturan & Integrasi → Hubungkan akun Google** untuk menambah Gmail kedua. Izinnya hanya `gmail.readonly`.
 3. (Opsional) Isi API key **Gemini** (https://aistudio.google.com/apikey) atau **OpenAI** untuk parsing email yang formatnya tidak dikenali regex.
 4. Klik **Sync Sekarang** → buka **Transaksi & Review → Perlu Konfirmasi** → cek kategori/nominal → **Setujui** atau **Abaikan**.
 5. Sync aman diklik berkali-kali: setiap email dicatat berdasarkan `messageId`, jadi tidak ada duplikat.
@@ -85,5 +86,6 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"     
 ## Keamanan singkat
 
 - Sesi login (cookie terenkripsi) terpisah dari token Gmail; token Gmail disimpan per akun di tab `accounts`, terenkripsi AES-256-GCM, dan diperbarui otomatis.
-- Hanya email di `ALLOWED_EMAILS` yang bisa masuk; kosong = tidak ada yang bisa masuk.
+- Halaman aplikasi terbuka untuk umum tanpa data; isi Google Sheet hanya keluar lewat `/api`, yang wajib sesi login.
+- Hanya email di `ALLOWED_EMAILS` yang bisa terhubung ke Google; kosong = tidak ada yang bisa.
 - Request API non-GET dicek Origin-nya (anti-CSRF); nilai ke Sheet ditulis RAW (anti formula injection); export CSV diberi pengaman injeksi.
