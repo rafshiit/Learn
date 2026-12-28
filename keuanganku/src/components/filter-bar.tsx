@@ -1,26 +1,38 @@
 'use client';
 
-import { CalendarRange } from 'lucide-react';
-import { monthRange, todayLocal } from '@/lib/format';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { todayLocal } from '@/lib/format';
+import { periodAt, rangeLabel, type Range } from '@/lib/period';
 import { useApp, type GlobalFilter } from './data';
 import { Input, Select } from './ui';
 
-function shiftMonth(ym: string, delta: number) {
-  const [y, m] = ym.split('-').map(Number);
-  const d = new Date(Date.UTC(y, m - 1 + delta, 1));
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+function presets(payday: number): { key: string; label: string; range: Range }[] {
+  const year = todayLocal().slice(0, 4);
+  const now = periodAt(payday);
+  const back = (n: number) => periodAt(payday, undefined, -n);
+  const unit = payday === 1 ? 'bulan' : 'periode', Unit = payday === 1 ? 'Bulan' : 'Periode';
+  return [
+    { key: 'this', label: `${Unit} ini`, range: now },
+    { key: 'last', label: `${Unit} lalu`, range: back(1) },
+    { key: '3m', label: `3 ${unit} terakhir`, range: { from: back(2).from, to: now.to } },
+    { key: '6m', label: `6 ${unit} terakhir`, range: { from: back(5).from, to: now.to } },
+    { key: 'year', label: 'Tahun ini', range: { from: `${year}-01-01`, to: `${year}-12-31` } },
+  ];
 }
 
-export function presets(): { key: string; label: string; range: { from: string; to: string } }[] {
-  const today = todayLocal();
-  const ym = today.slice(0, 7);
-  return [
-    { key: 'this', label: 'Bulan ini', range: monthRange(ym) },
-    { key: 'last', label: 'Bulan lalu', range: monthRange(shiftMonth(ym, -1)) },
-    { key: '3m', label: '3 bulan terakhir', range: { from: monthRange(shiftMonth(ym, -2)).from, to: monthRange(ym).to } },
-    { key: '6m', label: '6 bulan terakhir', range: { from: monthRange(shiftMonth(ym, -5)).from, to: monthRange(ym).to } },
-    { key: 'year', label: 'Tahun ini', range: { from: `${today.slice(0, 4)}-01-01`, to: `${today.slice(0, 4)}-12-31` } },
-  ];
+/** Pindah antar periode: ‹ Desember 2026 › */
+export function PeriodStepper({ range, onChange }: { range: Range; onChange: (r: Range) => void }) {
+  const { data } = useApp();
+  const payday = data?.settings.payday || 1;
+  const next = periodAt(payday, range.to, 1);
+  const btn = 'grid size-11 shrink-0 place-items-center rounded-2xl hover:bg-surface-2 disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-accent';
+  return (
+    <div className="flex items-center justify-between rounded-[20px] bg-surface p-1 shadow-soft">
+      <button type="button" className={btn} aria-label="Periode sebelumnya" onClick={() => onChange(periodAt(payday, range.from, -1))}><ChevronLeft size={18} /></button>
+      <span className="text-center text-sm font-bold" aria-live="polite">{rangeLabel(range)}</span>
+      <button type="button" className={btn} aria-label="Periode berikutnya" disabled={next.from > todayLocal()} onClick={() => onChange(next)}><ChevronRight size={18} /></button>
+    </div>
+  );
 }
 
 /** Filter global: rentang tanggal + sumber akun. Disimpan di browser & dipakai lintas halaman. */
@@ -28,27 +40,26 @@ export function FilterBar({ value, onChange, showSource = true }: { value?: Glob
   const app = useApp();
   const f = value || app.filter;
   const set = onChange || app.setFilter;
-  const ps = presets();
+  const ps = presets(app.data?.settings.payday || 1);
   const active = ps.find(p => p.range.from === f.from && p.range.to === f.to)?.key || 'custom';
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="flex items-center gap-2">
-        <CalendarRange size={16} className="text-muted" aria-hidden />
-        <Select aria-label="Rentang tanggal" value={active} className="w-auto"
+    <div className="space-y-2">
+      <PeriodStepper range={f} onChange={r => set({ ...f, ...r })} />
+      <div className={showSource ? 'grid grid-cols-2 gap-2' : ''}>
+        <Select aria-label="Rentang tanggal" value={active}
           onChange={e => { const p = ps.find(x => x.key === e.target.value); if (p) set({ ...f, ...p.range }); }}>
           {ps.map(p => <option key={p.key} value={p.key}>{p.label}</option>)}
           <option value="custom" disabled={active !== 'custom'}>Kustom</option>
         </Select>
+        {showSource && <SourceSelect value={f.source} onChange={source => set({ ...f, source })} />}
       </div>
-      <div className="flex items-center gap-1.5">
-        <Input type="date" aria-label="Dari tanggal" value={f.from} max={f.to} className="w-[150px]"
+      <div className="grid grid-cols-2 gap-2">
+        <Input type="date" aria-label="Dari tanggal" value={f.from} max={f.to} className="min-w-0"
           onChange={e => e.target.value && set({ ...f, from: e.target.value })} />
-        <span className="text-muted">–</span>
-        <Input type="date" aria-label="Sampai tanggal" value={f.to} min={f.from} className="w-[150px]"
+        <Input type="date" aria-label="Sampai tanggal" value={f.to} min={f.from} className="min-w-0"
           onChange={e => e.target.value && set({ ...f, to: e.target.value })} />
       </div>
-      {showSource && <SourceSelect value={f.source} onChange={source => set({ ...f, source })} />}
     </div>
   );
 }
@@ -56,7 +67,7 @@ export function FilterBar({ value, onChange, showSource = true }: { value?: Glob
 export function SourceSelect({ value, onChange, includeAll = true }: { value: string; onChange: (v: string) => void; includeAll?: boolean }) {
   const { data } = useApp();
   return (
-    <Select aria-label="Sumber akun" value={value} onChange={e => onChange(e.target.value)} className="w-auto max-w-[240px]">
+    <Select aria-label="Sumber akun" value={value} onChange={e => onChange(e.target.value)} className="min-w-0">
       {includeAll && <option value="all">Semua akun</option>}
       {data?.accounts.map((a, i) => <option key={a.id} value={a.id}>Google {i + 1} · {a.email}</option>)}
       <option value="manual">Input manual</option>

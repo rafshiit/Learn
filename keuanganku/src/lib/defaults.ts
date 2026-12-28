@@ -50,6 +50,11 @@ export const DEFAULT_SETTINGS: Settings = {
   subjectKeywords: [],
   openingBalance: 0,
   syncDays: 30,
+  nickname: '',
+  monthlyBudget: 0,
+  dailyBudget: 0,
+  payday: 1,
+  fixedCategoryIds: null,
 };
 
 export const DEFAULT_AI_MODEL: Record<'gemini' | 'openai', string> = {

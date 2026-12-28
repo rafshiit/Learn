@@ -4,44 +4,46 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg: #f5f6f8;
+  --bg: #f8f5ff;
   --surface: #ffffff;
-  --surface-2: #f1f3f6;
-  --border: #e3e6eb;
-  --text: #191c22;
-  --muted: #5f6673;
-  --accent: #1f6fd1;
-  --accent-soft: #e6f0fc;
-  /* seri grafik (palet tervalidasi, langkah terang) */
-  --series-income: #257de0;
-  --series-expense: #f47230;
-  --grid: #e8ebf0;
-  /* teks nominal pemasukan: langkah lebih gelap dari hue biru yang sama (kontras ≥ 4.5:1) */
-  --pos-text: #1b64be;
+  --surface-2: #f3effc;
+  --border: #e9e3f6;
+  --text: #1e1b3a;
+  --muted: #69647f;
+  --accent: #7c3aed;
+  --accent-soft: #ede9fe;
+  /* gradien: teks putih di atasnya tetap terbaca (kontras ≥ 4.5:1) */
+  --brand: linear-gradient(120deg, #7c3aed, #db2777 60%, #cf4510);
+  --hero: linear-gradient(135deg, #6d5bef, #c026d3 48%, #db2777 72%, #cf4510);
+  --shadow-soft: 0 1px 2px rgb(30 27 58 / 0.04), 0 8px 24px -12px rgb(91 33 182 / 0.18);
+  --series-income: #10b981;
+  --series-expense: #f43f5e;
+  --grid: #ece7f7;
+  --pos-text: #047857;
   /* status */
-  --good: #0a7d1f;
-  --warning: #9a6700;
-  --critical: #c62828;
+  --good: #047857;
+  --warning: #9a5b00;
+  --critical: #d11a44;
   color-scheme: light;
 }
 
 .dark {
-  --bg: #111317;
-  --surface: #191c21;
-  --surface-2: #22262d;
-  --border: #2c313a;
-  --text: #eceef2;
-  --muted: #9aa1ad;
-  --accent: #4b93ef;
-  --accent-soft: #1b2a3f;
-  /* langkah gelap dari hue yang sama, divalidasi terhadap permukaan gelap */
-  --series-income: #338ced;
-  --series-expense: #e76624;
-  --grid: #2a2f37;
-  --pos-text: #84b9f3;
-  --good: #3cc153;
-  --warning: #fbb315;
-  --critical: #eb6263;
+  --bg: #120f20;
+  --surface: #1c1830;
+  --surface-2: #28223f;
+  --border: #342d50;
+  --text: #f3f0ff;
+  --muted: #a9a2c4;
+  --accent: #b79bff;
+  --accent-soft: #33275c;
+  --shadow-soft: 0 8px 24px -12px rgb(0 0 0 / 0.5);
+  --series-income: #34d399;
+  --series-expense: #fb7185;
+  --grid: #2e2847;
+  --pos-text: #34d399;
+  --good: #34d399;
+  --warning: #fbbf24;
+  --critical: #fb7185;
   color-scheme: dark;
 }
 
@@ -60,7 +62,8 @@
   --color-income: var(--series-income);
   --color-expense: var(--series-expense);
   --color-pos: var(--pos-text);
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-display: var(--font-unbounded), var(--font-jakarta), sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
@@ -72,4 +75,8 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 /* scrollbar halus */
 * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
 
-dialog::backdrop { background: rgb(10 12 16 / 0.55); backdrop-filter: blur(2px); }
+dialog::backdrop { background: rgb(30 27 58 / 0.45); backdrop-filter: blur(6px); }
+
+.bg-brand { background-image: var(--brand); }
+.bg-hero { background-image: var(--hero); }
+.shadow-soft { box-shadow: var(--shadow-soft); }

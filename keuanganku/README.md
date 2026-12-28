@@ -58,6 +58,14 @@ Sudah diisi otomatis: `SESSION_SECRET`, `ENCRYPTION_KEY`, `APP_URL`.
 4. Klik **Sync Sekarang** → buka **Transaksi & Review → Perlu Konfirmasi** → cek kategori/nominal → **Setujui** atau **Abaikan**.
 5. Sync aman diklik berkali-kali: setiap email dicatat berdasarkan `messageId`, jadi tidak ada duplikat.
 
+## Budget, statistik & backup
+
+- **Tanggal gajian** (Pengaturan → Profil & Budget Bulanan) menentukan awal periode untuk budget, statistik, dan anggaran kategori.
+- **Budget harian** tidak menghitung kategori sewa & tagihan. Saran "ideal" = (pemasukan − 20% tabungan − sewa & tagihan) ÷ hari, dari rata-rata hingga 3 periode terakhir.
+- **Ingatan merchant:** transaksi email dari merchant yang pernah kamu setujui memakai kategori terakhirnya, sebelum kata kunci.
+- **Reset sync** membaca ulang email yang dilewati atau yang transaksinya sudah dihapus. Transaksi yang masih ada tidak dobel.
+- **Backup** berisi transaksi, kategori, anggaran, dan pengaturan; token Gmail & API key tidak ikut. *Pulihkan*, *Muat data contoh*, dan *Hapus semua data* mengubah Google Sheet asli, jadi backup diunduh otomatis lebih dulu.
+
 ## Menjalankan lokal
 
 ```bash

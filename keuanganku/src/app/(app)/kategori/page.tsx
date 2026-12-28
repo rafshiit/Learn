@@ -3,7 +3,7 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useApp } from '@/components/data';
-import { Button, Card, CategoryBadge, cx, Field, Input, Modal, PageHeader, Segmented, Textarea } from '@/components/ui';
+import { Button, Card, CategoryBadge, cx, Field, IconTile, Input, Modal, PageHeader, Segmented, Textarea } from '@/components/ui';
 import { PALETTE } from '@/lib/defaults';
 import type { Category, TxType } from '@/lib/types';
 
@@ -42,23 +42,23 @@ export default function KategoriPage() {
         ]} />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="space-y-3">
         {cats.map(c => (
           <Card key={c.id} className="flex flex-col gap-3">
             <div className="flex items-start gap-3">
-              <span className="grid size-11 shrink-0 place-items-center rounded-xl text-xl" style={{ background: `${c.color}22` }} aria-hidden>{c.icon}</span>
+              <IconTile icon={c.icon} color={c.color} />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{c.name}</p>
+                <p className="truncate font-bold">{c.name}</p>
                 <p className="text-xs text-muted">{used(c.id)} transaksi</p>
               </div>
               <div className="flex gap-1">
-                <button onClick={() => { setEditing(c); setOpen(true); }} aria-label={`Edit ${c.name}`} className="rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-ink"><Pencil size={16} /></button>
-                <button onClick={() => remove(c)} aria-label={`Hapus ${c.name}`} className="rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-critical"><Trash2 size={16} /></button>
+                <button onClick={() => { setEditing(c); setOpen(true); }} aria-label={`Edit ${c.name}`} className="rounded-xl p-2.5 text-muted hover:bg-surface-2 hover:text-ink"><Pencil size={16} /></button>
+                <button onClick={() => remove(c)} aria-label={`Hapus ${c.name}`} className="rounded-xl p-2.5 text-muted hover:bg-surface-2 hover:text-critical"><Trash2 size={16} /></button>
               </div>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {c.keywords.length ? c.keywords.map(k => (
-                <span key={k} className="rounded-md border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-muted">{k}</span>
+                <span key={k} className="rounded-lg bg-surface-2 px-2 py-0.5 font-mono text-[11px] text-muted">{k}</span>
               )) : <span className="text-xs text-muted">Tanpa kata kunci — dipakai sebagai kategori cadangan.</span>}
             </div>
           </Card>
@@ -122,7 +122,7 @@ function CategoryForm({ open, onClose, category, defaultType, nextColor }:
             <Input id="cat-icon" value={icon} onChange={e => setIcon(e.target.value)} maxLength={8} className="w-16 text-center text-lg" />
             {ICONS.map(i => (
               <button key={i} type="button" onClick={() => setIcon(i)} aria-label={`Ikon ${i}`}
-                className={cx('grid size-9 place-items-center rounded-lg border text-lg', icon === i ? 'border-accent bg-accent-soft' : 'border-transparent hover:bg-surface-2')}>{i}</button>
+                className={cx('grid size-10 place-items-center rounded-xl border text-lg', icon === i ? 'border-accent bg-accent-soft' : 'border-transparent hover:bg-surface-2')}>{i}</button>
             ))}
           </div>
         </Field>

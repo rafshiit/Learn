@@ -3,8 +3,10 @@
 import { AlertTriangle, CheckCircle2, OctagonAlert } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { useApp } from '@/components/data';
-import { Card, cx, Input, PageHeader, StatusPill } from '@/components/ui';
-import { filterTx, monthRange, rupiah, todayLocal } from '@/lib/format';
+import { PeriodStepper } from '@/components/filter-bar';
+import { Card, cx, IconTile, Input, PageHeader, Ring, StatusPill } from '@/components/ui';
+import { filterTx, rupiah } from '@/lib/format';
+import { periodAt, type Range } from '@/lib/period';
 import type { Category } from '@/lib/types';
 
 const WARN_AT = 0.8;
@@ -19,43 +21,49 @@ function statusOf(spent: number, budget: number) {
 
 export default function AnggaranPage() {
   const { data } = useApp();
-  const [month, setMonth] = useState(todayLocal().slice(0, 7));
+  const [picked, setPicked] = useState<Range | null>(null);
+  const payday = data?.settings.payday || 1;
 
   const rows = useMemo(() => {
     if (!data) return [];
-    const range = monthRange(month);
+    const range = picked || periodAt(payday);
     const txs = filterTx(data.transactions, { ...range, status: 'approved' }).filter(t => t.type === 'expense');
     return data.categories.filter(c => c.type === 'expense').map(c => ({
       cat: c,
       spent: txs.filter(t => t.categoryId === c.id).reduce((s, t) => s + t.amount, 0),
       budget: data.budgets.find(b => b.categoryId === c.id)?.amount || 0,
     })).sort((a, b) => (b.budget ? b.spent / b.budget : -1) - (a.budget ? a.spent / a.budget : -1));
-  }, [data, month]);
+  }, [data, picked, payday]);
 
   if (!data) return null;
   const withBudget = rows.filter(r => r.budget);
   const totalBudget = withBudget.reduce((s, r) => s + r.budget, 0);
   const totalSpent = withBudget.reduce((s, r) => s + r.spent, 0);
+  const used = totalBudget ? totalSpent / totalBudget : 0;
   const over = withBudget.filter(r => r.spent > r.budget).length;
   const near = withBudget.filter(r => r.spent <= r.budget && r.spent / r.budget >= WARN_AT).length;
 
   return (
     <>
-      <PageHeader title="Anggaran" subtitle="Batas pengeluaran bulanan per kategori. Ketik nominal lalu tekan Enter untuk menyimpan; isi 0 untuk menghapus."
-        actions={<Input type="month" aria-label="Bulan" value={month} onChange={e => e.target.value && setMonth(e.target.value)} className="w-[170px]" />} />
+      <PageHeader title="Anggaran" subtitle="Batas pengeluaran bulanan per kategori. Ketik nominal lalu tekan Enter untuk menyimpan; isi 0 untuk menghapus." />
+      <div className="mb-4"><PeriodStepper range={picked || periodAt(payday)} onChange={setPicked} /></div>
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <Card><p className="text-[13px] text-muted">Total anggaran</p><p className="mt-1 text-2xl font-semibold tabular">{rupiah(totalBudget)}</p></Card>
-        <Card><p className="text-[13px] text-muted">Terpakai (kategori beranggaran)</p>
-          <p className="mt-1 text-2xl font-semibold tabular">{rupiah(totalSpent)}</p>
-          {totalBudget > 0 && <p className="mt-1 text-xs text-muted">{Math.round((totalSpent / totalBudget) * 100)}% dari anggaran</p>}</Card>
-        <Card><p className="text-[13px] text-muted">Sisa</p>
-          <p className={cx('mt-1 text-2xl font-semibold tabular', totalBudget - totalSpent < 0 && 'text-critical')}>{rupiah(totalBudget - totalSpent)}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
+      <Card className="mb-5">
+        <div className="flex items-center gap-5">
+          <Ring used={used} warnAt={WARN_AT} />
+          <div className="min-w-0 space-y-1">
+            <p className="text-[13px] font-semibold text-muted">Sisa anggaran</p>
+            <p className={cx('font-display text-xl font-bold tabular', totalBudget - totalSpent < 0 && 'text-critical')}>{rupiah(totalBudget - totalSpent)}</p>
+            <p className="text-xs text-muted tabular">Terpakai {rupiah(totalSpent)} dari {rupiah(totalBudget)} (kategori beranggaran)</p>
+          </div>
+        </div>
+        {over + near > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2">
             {over > 0 && <StatusPill tone="critical"><OctagonAlert size={12} /> {over} melewati batas</StatusPill>}
             {near > 0 && <StatusPill tone="warning"><AlertTriangle size={12} /> {near} mendekati batas</StatusPill>}
-          </div></Card>
-      </div>
+          </div>
+        )}
+      </Card>
 
       <Card>
         <ul className="divide-y divide-line">
@@ -90,11 +98,11 @@ function BudgetRow({ cat, spent, budget }: { cat: Category; spent: number; budge
   const barColor = st?.tone === 'critical' ? 'bg-critical' : st?.tone === 'warning' ? 'bg-warning' : 'bg-good';
 
   return (
-    <li className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_180px] sm:items-center">
+    <li className="grid gap-3 py-5 first:pt-0 last:pb-0">
       <div className="min-w-0 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span aria-hidden>{cat.icon}</span>
-          <span className="font-medium">{cat.name}</span>
+          <IconTile icon={cat.icon} color={cat.color} />
+          <span className="font-bold">{cat.name}</span>
           {st && <StatusPill tone={st.tone}><st.icon size={12} /> {st.label}</StatusPill>}
         </div>
         {budget ? (
@@ -114,8 +122,8 @@ function BudgetRow({ cat, spent, budget }: { cat: Category; spent: number; budge
       <form onSubmit={e => { e.preventDefault(); void save(); }}>
         <label className="sr-only" htmlFor={`b-${cat.id}`}>Anggaran {cat.name}</label>
         <div className="relative">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted">Rp</span>
-          <Input id={`b-${cat.id}`} inputMode="numeric" placeholder="0" value={value} disabled={saving} className="pl-9 text-right tabular"
+          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-muted">Rp</span>
+          <Input id={`b-${cat.id}`} inputMode="numeric" placeholder="0" value={value} disabled={saving} className="pl-11 text-right tabular"
             onChange={e => { const d = e.target.value.replace(/[^\d]/g, ''); setValue(d ? Number(d).toLocaleString('id-ID') : ''); }}
             onBlur={() => void save()} />
         </div>

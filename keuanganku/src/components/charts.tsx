@@ -2,6 +2,8 @@
 
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { rupiah, rupiahShort } from '@/lib/format';
+import type { Slice } from '@/lib/insight';
+import { IconTile } from './ui';
 
 // ---------------------------------------------------------------- Tooltip
 
@@ -13,7 +15,7 @@ function TipBox({ title, rows }: { title?: string; rows: { label: string; value:
       {title && <p className="mb-1.5 font-medium">{title}</p>}
       {rows.map(r => (
         <div key={r.label} className="flex items-center justify-between gap-4 py-0.5">
-          <span className="flex items-center gap-2 text-muted"><span className="size-2.5 rounded-sm" style={{ background: r.color }} />{r.label}</span>
+          <span className="flex items-center gap-2 text-muted"><span className="size-2.5 rounded-full" style={{ background: r.color }} />{r.label}</span>
           <span className="font-medium tabular text-ink">{r.value}</span>
         </div>
       ))}
@@ -36,15 +38,15 @@ export function CashflowChart({ data }: { data: CashflowPoint[] }) {
       {/* Legend selalu ada untuk 2 seri — warna bukan satu-satunya penanda */}
       <div className="mb-3 flex gap-4 text-[13px] text-muted" aria-hidden>
         {SERIES.map(s => (
-          <span key={s.key} className="flex items-center gap-2"><span className="size-2.5 rounded-sm" style={{ background: s.color }} />{s.label}</span>
+          <span key={s.key} className="flex items-center gap-2"><span className="size-2.5 rounded-full" style={{ background: s.color }} />{s.label}</span>
         ))}
       </div>
-      <div className="h-[280px]" role="img" aria-label="Grafik batang pemasukan dan pengeluaran per periode">
+      <div className="h-[220px]" role="img" aria-label="Grafik batang pemasukan dan pengeluaran per periode">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} barGap={2} barCategoryGap="22%" margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+          <BarChart data={data} barGap={0} barCategoryGap="12%" margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} stroke="var(--grid)" />
             <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: 'var(--border)' }} tick={{ fill: 'var(--muted)', fontSize: 12 }} minTickGap={8} />
-            <YAxis tickLine={false} axisLine={false} width={64} tick={{ fill: 'var(--muted)', fontSize: 12 }} tickFormatter={(v: number) => rupiahShort(v).replace('Rp ', '')} />
+            <YAxis tickLine={false} axisLine={false} width={48} tick={{ fill: 'var(--muted)', fontSize: 12 }} tickFormatter={(v: number) => rupiahShort(v).replace('Rp ', '')} />
             <Tooltip cursor={{ fill: 'var(--surface-2)' }}
               content={({ active, payload, label }) => active && payload?.length ? (
                 <TipBox title={String(label)} rows={(payload as unknown as TipItem[]).map(p => ({
@@ -55,7 +57,7 @@ export function CashflowChart({ data }: { data: CashflowPoint[] }) {
                 }])} />
               ) : null} />
             {SERIES.map(s => (
-              <Bar key={s.key} dataKey={s.key} name={s.key} fill={s.color} radius={[4, 4, 0, 0]} maxBarSize={28} />
+              <Bar key={s.key} dataKey={s.key} name={s.key} fill={s.color} radius={[6, 6, 0, 0]} maxBarSize={28} />
             ))}
           </BarChart>
         </ResponsiveContainer>
@@ -66,10 +68,36 @@ export function CashflowChart({ data }: { data: CashflowPoint[] }) {
 
 // ---------------------------------------------------------------- Donut kategori
 
-export interface Slice { id: string; name: string; icon: string; color: string; value: number }
-
 const OTHER_COLOR = '#8b929e';
 const MAX_SLICES = 6;
+
+/** Bar per kategori. `total` = pembagi persentase. */
+export function CategoryBars({ slices, total }: { slices: Slice[]; total: number }) {
+  return (
+    <ul className="space-y-4">
+      {slices.map(s => {
+        const pct = (s.value / total) * 100;
+        return (
+          <li key={s.id} className="flex items-center gap-3">
+            <IconTile icon={s.icon} color={s.color} />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="truncate font-semibold">{s.name}</span>
+                <span className="shrink-0 font-display text-[13px] font-bold tabular">{rupiah(s.value)}</span>
+              </div>
+              <div className="mt-1.5 flex items-center gap-3">
+                <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2" aria-hidden>
+                  <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: s.color }} />
+                </span>
+                <span className="w-8 text-right text-xs text-muted tabular">{pct.toFixed(0)}%</span>
+              </div>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 export function CategoryDonut({ slices }: { slices: Slice[] }) {
   const sorted = [...slices].sort((a, b) => b.value - a.value);
@@ -81,8 +109,8 @@ export function CategoryDonut({ slices }: { slices: Slice[] }) {
   const total = shown.reduce((s, x) => s + x.value, 0);
 
   return (
-    <div className="grid items-center gap-6 sm:grid-cols-[200px_1fr]">
-      <div className="relative mx-auto h-[200px] w-[200px]" role="img" aria-label="Diagram donut pengeluaran per kategori">
+    <div className="space-y-6">
+      <div className="relative mx-auto h-[200px] w-[200px]" role="img" aria-label="Diagram donut per kategori">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie data={shown} dataKey="value" nameKey="name" innerRadius={64} outerRadius={94} paddingAngle={shown.length > 1 ? 1.5 : 0}
@@ -98,21 +126,31 @@ export function CategoryDonut({ slices }: { slices: Slice[] }) {
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-xs text-muted">Total</span>
-          <span className="text-[15px] font-semibold tabular">{rupiahShort(total)}</span>
+          <span className="font-display text-base font-bold tabular">{rupiahShort(total)}</span>
         </div>
       </div>
 
       {/* Legenda + nilai = tampilan tabel yang bisa dibaca tanpa warna */}
-      <ul className="space-y-2">
-        {shown.map(s => (
-          <li key={s.id} className="flex items-center gap-3 text-sm">
-            <span className="size-3 shrink-0 rounded-sm" style={{ background: s.color }} aria-hidden />
-            <span className="min-w-0 flex-1 truncate"><span aria-hidden>{s.icon}</span> {s.name}</span>
-            <span className="tabular text-muted">{((s.value / total) * 100).toFixed(0)}%</span>
-            <span className="w-[110px] text-right font-medium tabular">{rupiah(s.value)}</span>
-          </li>
-        ))}
-      </ul>
+      <CategoryBars slices={shown} total={total} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Garis saldo (kartu utama)
+
+export function BalanceLine({ points }: { points: number[] }) {
+  const pts = points.length > 1 ? points : [points[0] || 0, points[0] || 0];
+  const min = Math.min(...pts), span = Math.max(...pts) - min;
+  const y = (v: number) => (span ? 36 - ((v - min) / span) * 32 : 20);
+  const line = pts.map((v, i) => `${i ? 'L' : 'M'}${((i / (pts.length - 1)) * 100).toFixed(2)} ${y(v).toFixed(2)}`).join(' ');
+  return (
+    <div className="relative mr-1.5 h-14" aria-hidden>
+      <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="size-full">
+        <path d={`${line} L100 40 L0 40 Z`} fill="white" fillOpacity={0.16} />
+        <path d={line} fill="none" stroke="white" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <span className="absolute right-0 size-3 -translate-y-1/2 translate-x-1/2 rounded-full bg-white ring-4 ring-white/25"
+        style={{ top: `${(y(pts[pts.length - 1]) / 40) * 100}%` }} />
     </div>
   );
 }

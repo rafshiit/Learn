@@ -1,13 +1,19 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { localDay, todayLocal } from '@/lib/format';
+import { Delete, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { localDay, rupiah, todayLocal } from '@/lib/format';
 import type { Transaction, TxType } from '@/lib/types';
 import { useApp } from './data';
-import { Button, Field, Input, Modal, Segmented, Select } from './ui';
+import { Button, cx, Field, Input, Modal, Segmented } from './ui';
+
+const QUICK = [10_000, 50_000, 100_000, 500_000];
+const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0'];
+const MAX_DIGITS = 13;
+const keyClass = 'grid h-11 place-items-center rounded-2xl bg-surface-2 font-display text-lg font-bold hover:brightness-95 active:scale-95 focus-visible:outline-2 focus-visible:outline-accent motion-reduce:active:scale-100';
 
 /** Form cepat tambah/edit transaksi. `tx` kosong = tambah manual. */
-export function TxForm({ open, onClose, tx }: { open: boolean; onClose: () => void; tx?: Transaction | null }) {
+export function TxForm({ open, onClose, tx, initialType = 'expense' }: { open: boolean; onClose: () => void; tx?: Transaction | null; initialType?: TxType }) {
   const { data, api, reload, toast } = useApp();
   const [type, setType] = useState<TxType>('expense');
   const [amount, setAmount] = useState('');
@@ -22,17 +28,23 @@ export function TxForm({ open, onClose, tx }: { open: boolean; onClose: () => vo
   useEffect(() => {
     if (!open) return;
     /* eslint-disable react-hooks/set-state-in-effect -- isi ulang form setiap modal dibuka */
-    setType(tx?.type || 'expense');
+    setType(tx?.type || initialType);
     setAmount(tx ? String(tx.amount) : '');
     setDate(tx ? localDay(tx.date) : todayLocal());
     setCategoryId(tx?.categoryId || '');
     setDescription(tx?.description || '');
     setMerchant(tx?.merchant || '');
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, [open, tx]);
+  }, [open, tx, initialType]);
 
   // pastikan kategori cocok dengan jenis
   const validCat = cats.some(c => c.id === categoryId) ? categoryId : cats[0]?.id || '';
+
+  // Saat dibuka atau ganti jenis, tampilkan kategori yang terpilih (bisa di luar layar).
+  const catRow = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (open) catRow.current?.querySelector('input:checked')?.parentElement?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [open, type, tx]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -54,35 +66,70 @@ export function TxForm({ open, onClose, tx }: { open: boolean; onClose: () => vo
     }
   }
 
+  async function remove() {
+    if (!tx || !confirm(`Hapus transaksi "${tx.description || rupiah(tx.amount)}"?`)) return;
+    setSaving(true);
+    try {
+      await api(`/api/transactions/${tx.id}`, { method: 'DELETE' });
+      toast('Transaksi dihapus.');
+      onClose();
+      await reload();
+    } catch (err) { toast(err instanceof Error ? err.message : 'Gagal menghapus.', 'error'); }
+    finally { setSaving(false); }
+  }
+
+  const change = (v: string) => setAmount(v.replace(/[^\d]/g, '').replace(/^0+/, '').slice(0, MAX_DIGITS));
+
   const formatted = amount ? Number(amount.replace(/[^\d]/g, '') || 0).toLocaleString('id-ID') : '';
 
   return (
     <Modal open={open} onClose={onClose} title={tx ? 'Edit transaksi' : 'Tambah transaksi'}
       footer={<>
-        <Button variant="secondary" onClick={onClose} type="button">Batal</Button>
+        {tx ? <Button variant="danger" onClick={remove} type="button" disabled={saving}><Trash2 size={16} aria-hidden /> Hapus</Button>
+          : <Button variant="secondary" onClick={onClose} type="button">Batal</Button>}
         <Button type="submit" form="tx-form" loading={saving}>Simpan</Button>
       </>}>
-      <form id="tx-form" onSubmit={submit} className="space-y-4">
+      <form id="tx-form" onSubmit={submit} className="space-y-3">
         <Segmented value={type} onChange={setType}
           options={[{ value: 'expense', label: 'Pengeluaran' }, { value: 'income', label: 'Pemasukan' }]} />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Nominal (Rp)" htmlFor="tx-amount">
-            <Input id="tx-amount" inputMode="numeric" autoFocus placeholder="0" value={formatted} className="text-lg font-semibold tabular"
-              onChange={e => setAmount(e.target.value.replace(/[^\d]/g, ''))} required />
-          </Field>
-          <Field label="Tanggal" htmlFor="tx-date">
-            <Input id="tx-date" type="date" value={date} onChange={e => setDate(e.target.value)} required />
-          </Field>
+        <div className="text-center">
+          <label htmlFor="tx-amount" className="sr-only">Nominal {type === 'expense' ? 'pengeluaran' : 'pemasukan'}</label>
+          <div className="flex items-baseline justify-center gap-2 font-display font-bold">
+            <span className="text-xl text-muted">Rp</span>
+            <input id="tx-amount" inputMode="none" autoComplete="off" autoFocus placeholder="0" value={formatted} required
+              size={Math.max(formatted.length, 1)} onChange={e => change(e.target.value)}
+              className={cx('min-w-0 max-w-[300px] rounded-lg bg-transparent text-center placeholder:text-muted/50 focus:outline-none',
+                formatted.length > 11 ? 'text-2xl' : 'text-4xl')} style={{ fieldSizing: 'content' } as React.CSSProperties} />
+          </div>
         </div>
-        <Field label="Kategori" htmlFor="tx-cat">
-          <Select id="tx-cat" value={validCat} onChange={e => setCategoryId(e.target.value)}>
-            {cats.map(c => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
-          </Select>
-        </Field>
-        <Field label="Deskripsi" htmlFor="tx-desc">
-          <Input id="tx-desc" value={description} maxLength={200} placeholder="mis. Makan siang" onChange={e => setDescription(e.target.value)} />
-        </Field>
-        <Field label="Merchant / pihak lain" htmlFor="tx-merchant" hint="Opsional">
+        <div className="flex justify-center gap-2">
+          {QUICK.map(n => (
+            <button key={n} type="button" onClick={() => change(String(Number(amount || 0) + n))} aria-label={`Tambah ${rupiah(n)}`}
+              className="rounded-full bg-surface-2 px-3 py-2 text-xs font-bold hover:brightness-95 active:scale-95 focus-visible:outline-2 focus-visible:outline-accent motion-reduce:active:scale-100">+{n / 1000}rb</button>
+          ))}
+        </div>
+        <fieldset className="min-w-0">
+          <legend className="mb-1 text-[13px] font-bold">Kategori</legend>
+          <div ref={catRow} className="-mx-5 flex snap-x gap-2 overflow-x-auto px-5 py-1 [scrollbar-width:none]">
+            {cats.map(c => (
+              <label key={c.id} title={c.name}
+                className="relative flex w-[78px] shrink-0 cursor-pointer snap-start flex-col items-center gap-1 rounded-2xl border-2 border-transparent bg-surface-2 px-1 py-2 text-muted transition has-checked:border-accent has-checked:bg-accent-soft has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-accent">
+                <input type="radio" name="tx-cat" className="sr-only" checked={c.id === validCat} onChange={() => setCategoryId(c.id)} />
+                <span className="text-xl" aria-hidden>{c.icon}</span>
+                <span className="line-clamp-2 w-full text-center text-[11px] font-semibold leading-tight">{c.name}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div className="grid grid-cols-[1fr_150px] gap-2">
+          <Input aria-label="Deskripsi" value={description} maxLength={200} placeholder="Deskripsi" onChange={e => setDescription(e.target.value)} className="min-w-0" />
+          <Input aria-label="Tanggal" type="date" value={date} onChange={e => setDate(e.target.value)} required className="min-w-0" />
+        </div>
+        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Keypad nominal">
+          {KEYS.map(k => <button key={k} type="button" onClick={() => change(amount + k)} className={keyClass}>{k}</button>)}
+          <button type="button" onClick={() => change(amount.slice(0, -1))} aria-label="Hapus satu angka" className={keyClass}><Delete size={20} aria-hidden /></button>
+        </div>
+        <Field label="Merchant / pihak lain" htmlFor="tx-merchant" hint="Opsional. Kategori merchant ini diingat untuk sync email berikutnya.">
           <Input id="tx-merchant" value={merchant} maxLength={100} onChange={e => setMerchant(e.target.value)} />
         </Field>
       </form>

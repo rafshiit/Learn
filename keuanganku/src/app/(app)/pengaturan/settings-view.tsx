@@ -7,7 +7,10 @@ import { useApp } from '@/components/data';
 import { Button, Card, Field, Input, PageHeader, Select, StatusPill, Textarea } from '@/components/ui';
 import { DEFAULT_AI_MODEL } from '@/lib/defaults';
 import { fmtDateTime } from '@/lib/format';
+import { merchantMemory } from '@/lib/parser';
 import { MAX_GMAIL_ACCOUNTS, type AiProvider, type ConnectedAccountPublic } from '@/lib/types';
+import { DataTools } from './data-tools';
+import { DailyBudget, ProfileBudget } from './profile-budget';
 
 export function SettingsView() {
   const { data, toast } = useApp();
@@ -26,16 +29,15 @@ export function SettingsView() {
 
   return (
     <>
-      <PageHeader title="Pengaturan & Integrasi" subtitle="Koneksi Gmail, parser AI, dan aturan email yang dipantau." />
-      <div className="grid gap-6 xl:grid-cols-2">
-        <div className="space-y-6">
-          <GmailAccounts />
-          <DatabaseInfo />
-        </div>
-        <div className="space-y-6">
-          <AiParser />
-          <EmailRules />
-        </div>
+      <PageHeader title="Pengaturan & Integrasi" subtitle="Budget, koneksi Gmail, parser AI, dan data." />
+      <div className="space-y-5">
+        <ProfileBudget />
+        <DailyBudget />
+        <GmailAccounts />
+        <AiParser />
+        <EmailRules />
+        <DataTools />
+        <DatabaseInfo />
       </div>
     </>
   );
@@ -73,6 +75,25 @@ function GmailAccounts() {
     finally { setBusy(''); }
   }
 
+  async function test() {
+    setBusy('test');
+    try {
+      const { results } = await api<{ results: { name: string; ok: boolean; message: string }[] }>('/api/gmail/test', { method: 'POST' });
+      for (const r of results) toast(`${r.name}: ${r.message}`, r.ok ? 'ok' : 'error');
+    } catch (e) { toast(e instanceof Error ? e.message : 'Tes gagal.', 'error'); }
+    finally { setBusy(''); }
+  }
+
+  async function resetSync() {
+    if (!confirm('Baca ulang email pada sync berikutnya?\n\nEmail yang dulu dilewati, atau yang transaksinya sudah kamu hapus, akan dibaca lagi. Transaksi yang masih ada tidak akan dobel.')) return;
+    setBusy('reset');
+    try {
+      const { count } = await api<{ count: number }>('/api/gmail/reset', { method: 'POST' });
+      toast(count ? `${count} email akan dibaca ulang kalau masih dalam rentang hari sync.` : 'Tidak ada email yang perlu dibaca ulang.');
+    } catch (e) { toast(e instanceof Error ? e.message : 'Reset gagal.', 'error'); }
+    finally { setBusy(''); }
+  }
+
   const status = (a: ConnectedAccountPublic) =>
     a.status === 'active' ? <StatusPill tone="good"><CheckCircle2 size={12} /> Aktif</StatusPill>
       : a.status === 'expired' ? <StatusPill tone="critical"><OctagonAlert size={12} /> Kedaluwarsa</StatusPill>
@@ -89,7 +110,7 @@ function GmailAccounts() {
 
       <ul className="space-y-3">
         {accounts.map((a, i) => (
-          <li key={a.id} className="rounded-xl border border-line p-4">
+          <li key={a.id} className="rounded-2xl bg-surface-2 p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-xs font-medium uppercase tracking-wide text-muted">Akun Google {i + 1}</p>
@@ -98,10 +119,10 @@ function GmailAccounts() {
               </div>
               {status(a)}
             </div>
-            {a.lastError && <p className="mt-2 rounded-lg bg-surface-2 px-3 py-2 text-xs text-muted">{a.lastError}</p>}
+            {a.lastError && <p className="mt-2 rounded-xl bg-surface px-3 py-2 text-xs text-muted">{a.lastError}</p>}
             <div className="mt-3 flex flex-wrap gap-2">
               {a.status === 'expired' ? (
-                <a href={`/api/gmail/connect?reconnect=${a.id}`} className="inline-flex h-8 items-center gap-2 rounded-lg bg-accent px-3 text-[13px] font-medium text-white hover:brightness-110"><RefreshCw size={14} /> Hubungkan ulang</a>
+                <a href={`/api/gmail/connect?reconnect=${a.id}`} className="inline-flex h-9 items-center gap-2 rounded-xl bg-brand px-3 text-[13px] font-bold text-white hover:brightness-110"><RefreshCw size={14} /> Hubungkan ulang</a>
               ) : (
                 <Button size="sm" onClick={() => sync(a)} loading={busy === 'sync' + a.id}>{busy !== 'sync' + a.id && <RefreshCw size={14} />} Sync Sekarang</Button>
               )}
@@ -112,11 +133,23 @@ function GmailAccounts() {
       </ul>
 
       {accounts.length < MAX_GMAIL_ACCOUNTS ? (
-        <a href="/api/gmail/connect" className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-dashed border-line py-4 text-sm font-medium text-accent hover:bg-surface-2">
+        <a href="/api/gmail/connect" className="mt-3 flex items-center justify-center gap-2 rounded-2xl border border-dashed border-line py-4 text-sm font-medium text-accent hover:bg-surface-2">
           <Plus size={16} /> Hubungkan akun Gmail {accounts.length ? 'kedua' : ''}
         </a>
       ) : (
         <p className="mt-3 text-xs text-muted">Batas {MAX_GMAIL_ACCOUNTS} akun tercapai. Putuskan salah satu untuk mengganti.</p>
+      )}
+
+      {accounts.length > 0 && (
+        <div className="mt-4 border-t border-line pt-4">
+          <div className="flex gap-2 *:flex-1">
+            <Button size="sm" variant="secondary" onClick={test} loading={busy === 'test'}>Tes koneksi</Button>
+            <Button size="sm" variant="secondary" onClick={resetSync} loading={busy === 'reset'}>Reset sync</Button>
+          </div>
+          <p className="mt-3 text-xs text-muted">
+            {merchantMemory(data?.transactions || []).size} merchant diingat kategorinya. Nomor rekening &amp; kartu disamarkan sebelum teks email dikirim ke AI.
+          </p>
+        </div>
       )}
     </Card>
   );

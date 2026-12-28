@@ -9,10 +9,10 @@ export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 
 export function Card({ children, className, title, action }: { children: ReactNode; className?: string; title?: ReactNode; action?: ReactNode }) {
   return (
-    <section className={cx('rounded-2xl border border-line bg-surface p-5', className)}>
+    <section className={cx('rounded-[28px] bg-surface p-5 shadow-soft', className)}>
       {(title || action) && (
         <div className="mb-4 flex items-center justify-between gap-3">
-          {title && <h2 className="text-[15px] font-semibold">{title}</h2>}
+          {title && <h2 className="min-w-0 font-display text-[15px] font-bold leading-snug [&_svg]:shrink-0">{title}</h2>}
           {action}
         </div>
       )}
@@ -23,9 +23,9 @@ export function Card({ children, className, title, action }: { children: ReactNo
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="font-display text-2xl font-bold tracking-tight">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -51,7 +51,7 @@ export function Spinner({ className }: { className?: string }) {
 
 type BtnVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 const btn: Record<BtnVariant, string> = {
-  primary: 'bg-accent text-white hover:brightness-110',
+  primary: 'bg-brand text-white shadow-soft hover:brightness-110',
   secondary: 'border border-line bg-surface hover:bg-surface-2',
   ghost: 'hover:bg-surface-2',
   danger: 'border border-critical/40 text-critical hover:bg-critical/10',
@@ -64,9 +64,9 @@ export function Button({ variant = 'primary', size = 'md', loading, className, c
       {...rest}
       disabled={disabled || loading}
       className={cx(
-        'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition disabled:cursor-not-allowed disabled:opacity-60',
+        'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-bold transition active:scale-[0.97] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-60',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
-        size === 'sm' ? 'h-8 px-3 text-[13px]' : 'h-10 px-4 text-sm',
+        size === 'sm' ? 'h-9 rounded-xl px-3 text-[13px]' : 'h-12 rounded-2xl px-5 text-sm',
         btn[variant], className)}>
       {loading && <Spinner />}
       {children}
@@ -74,27 +74,27 @@ export function Button({ variant = 'primary', size = 'md', loading, className, c
   );
 }
 
-const field = 'rounded-lg border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted/70 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20';
+const field = 'rounded-2xl border border-line bg-surface px-4 text-sm text-ink placeholder:text-muted/70 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20';
 
 // Lebar default penuh, kecuali className sudah menentukan lebar sendiri (w-auto, w-16, dst.)
 const width = (c?: string) => (/(^|\s)(w-|size-)/.test(c || '') ? '' : 'w-full');
 
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...rest} className={cx(field, width(className), 'h-10', className)} />;
+  return <input {...rest} className={cx(field, width(className), 'h-12', className)} />;
 }
 
 export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...rest} className={cx(field, width(className), 'h-10 pr-8', className)}>{children}</select>;
+  return <select {...rest} className={cx(field, width(className), 'h-12 text-ellipsis pr-2', className)}>{children}</select>;
 }
 
 export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea {...rest} className={cx(field, width(className), 'py-2 leading-relaxed', className)} />;
+  return <textarea {...rest} className={cx(field, width(className), 'py-3 leading-relaxed', className)} />;
 }
 
 export function Field({ label, hint, children, htmlFor }: { label: string; hint?: ReactNode; children: ReactNode; htmlFor?: string }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={htmlFor} className="block text-[13px] font-medium">{label}</label>
+      <label htmlFor={htmlFor} className="block text-[13px] font-bold">{label}</label>
       {children}
       {hint && <p className="text-xs text-muted">{hint}</p>}
     </div>
@@ -103,11 +103,11 @@ export function Field({ label, hint, children, htmlFor }: { label: string; hint?
 
 export function Segmented<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[] }) {
   return (
-    <div className="inline-flex rounded-lg border border-line bg-surface-2 p-0.5" role="tablist">
+    <div className="flex rounded-2xl bg-surface p-1 shadow-soft" role="tablist">
       {options.map(o => (
         <button key={o.value} type="button" role="tab" aria-selected={value === o.value} onClick={() => onChange(o.value)}
-          className={cx('rounded-md px-3 py-1.5 text-[13px] font-medium transition',
-            value === o.value ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink')}>
+          className={cx('flex flex-1 items-center justify-center rounded-xl px-3 py-2 text-[13px] font-bold transition',
+            value === o.value ? 'bg-brand text-white' : 'text-muted hover:text-ink')}>
           {o.label}
         </button>
       ))}
@@ -153,17 +153,55 @@ export function Modal({ open, onClose, title, children, footer, wide }:
 
   return (
     <dialog ref={ref} onClose={onClose} onCancel={onClose}
-      className={cx('m-auto w-[min(94vw,520px)] rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl', wide && 'w-[min(94vw,720px)]')}>
+      className={cx('mx-auto mb-0 mt-auto w-full max-w-[448px] rounded-t-[32px] bg-surface p-0 text-ink shadow-2xl', wide && 'max-w-[640px]')}>
       {open && (
         <div className="flex max-h-[88vh] flex-col">
-          <div className="flex items-center justify-between border-b border-line px-5 py-4">
-            <h3 className="font-semibold">{title}</h3>
-            <button onClick={onClose} className="rounded-md p-1 text-muted hover:bg-surface-2 hover:text-ink" aria-label="Tutup"><X size={18} /></button>
+          <div className="flex items-center justify-between px-5 pb-2 pt-5">
+            <h3 className="font-display text-lg font-bold">{title}</h3>
+            <button onClick={onClose} className="grid size-10 place-items-center rounded-2xl bg-surface-2 text-muted hover:text-ink" aria-label="Tutup"><X size={18} /></button>
           </div>
           <div className="overflow-y-auto px-5 py-4">{children}</div>
-          {footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
+          {footer && <div className="flex gap-2 px-5 pb-6 pt-2 *:flex-1">{footer}</div>}
         </div>
       )}
     </dialog>
+  );
+}
+
+// ---------------------------------------------------------------- Cincin persentase
+
+export function Ring({ used, warnAt = 0.8 }: { used: number; warnAt?: number }) {
+  return (
+    <div className="relative size-[92px] shrink-0">
+      <svg viewBox="0 0 92 92" className="size-full -rotate-90" aria-hidden>
+        <circle cx="46" cy="46" r="39" fill="none" strokeWidth="10" stroke="var(--surface-2)" />
+        {used > 0 && <circle cx="46" cy="46" r="39" fill="none" strokeWidth="10" strokeLinecap="round" pathLength={100}
+          strokeDasharray={`${Math.min(used, 1) * 100} 100`} stroke={used > 1 ? 'var(--critical)' : used >= warnAt ? 'var(--warning)' : 'var(--series-income)'} />}
+      </svg>
+      <span className="absolute inset-0 grid place-items-center font-display text-base font-bold tabular">{Math.round(used * 100)}%</span>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Ikon kategori & maskot
+
+export function IconTile({ icon, color = '#8b929e', className }: { icon?: string; color?: string; className?: string }) {
+  return (
+    <span aria-hidden className={cx('grid size-11 shrink-0 place-items-center rounded-2xl text-xl', className)}
+      style={{ background: `${color}1f`, boxShadow: `inset 0 0 0 1px ${color}33` }}>{icon || '❔'}</span>
+  );
+}
+
+/** Maskot dompet Keuanganku. */
+export function Mascot({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={cx('size-14 shrink-0', className)} aria-hidden>
+      <path d="M14 18 42 8q5-1.500 6 3l2 9z" fill="#fbbf24" />
+      <rect x="6" y="16" width="52" height="42" rx="14" fill="#8b5cf6" />
+      <path d="M6 30v-1q0-13 14-13h24q14 0 14 13v1z" fill="#a78bfa" />
+      <circle cx="23" cy="37" r="3" fill="#1e1b3a" /><circle cx="41" cy="37" r="3" fill="#1e1b3a" />
+      <path d="M27 43q5 5 10 0" fill="none" stroke="#1e1b3a" strokeWidth="2.500" strokeLinecap="round" />
+      <circle cx="16" cy="43" r="3" fill="#f472b6" /><circle cx="48" cy="43" r="3" fill="#f472b6" />
+    </svg>
   );
 }

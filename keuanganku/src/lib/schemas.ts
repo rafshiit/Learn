@@ -39,4 +39,32 @@ export const SettingsInput = z.object({
   subjectKeywords: z.array(z.string().trim().min(1).max(80)).max(100).optional(),
   openingBalance: z.number().min(-1e13).max(1e13).optional(),
   syncDays: z.number().int().min(1).max(365).optional(),
+  nickname: z.string().trim().max(30).optional(),
+  monthlyBudget: z.number().int().min(0).max(1e13).optional(),
+  dailyBudget: z.number().int().min(0).max(1e13).optional(),
+  payday: z.number().int().min(1).max(31).optional(),
+  fixedCategoryIds: z.array(z.string().max(64)).max(200).nullable().optional(),
+});
+
+const id = z.string().min(1).max(64);
+const text = z.string().max(1000).default('');
+const uniqueIds = (rows: { id: string }[]) => new Set(rows.map(r => r.id)).size === rows.length;
+
+/** File backup. Batasnya sengaja lebih longgar dari input form karena isi email bisa panjang. */
+export const BackupInput = z.object({
+  app: z.literal('keuanganku', { error: 'bukan file backup Keuanganku' }),
+  version: z.literal(1),
+  transactions: z.array(z.object({
+    id, date: z.string().refine(s => !Number.isNaN(Date.parse(s)), 'tanggal tidak valid'),
+    type: z.enum(['income', 'expense']), amount: z.number().min(0).max(1e13), categoryId: z.string().max(64),
+    description: text, merchant: text, source: z.string().max(200).default('manual'), sourceEmail: text,
+    status: z.enum(['pending', 'approved', 'ignored']), messageId: text, subject: text,
+    parser: z.enum(['manual', 'regex', 'ai']).default('manual'), createdAt: text,
+  })).max(50_000).refine(uniqueIds, 'ada id ganda'),
+  categories: z.array(z.object({
+    id, type: z.enum(['income', 'expense']), name: z.string().min(1).max(200), icon: z.string().max(40), color: z.string().max(20),
+    keywords: z.array(z.string().max(200)).max(1000),
+  })).min(1).max(1000).refine(uniqueIds, 'ada id ganda'),
+  budgets: z.array(z.object({ id, categoryId: id, amount: z.number().min(0).max(1e13) })).max(1000).refine(uniqueIds, 'ada id ganda'),
+  settings: SettingsInput.omit({ apiKey: true }),
 });

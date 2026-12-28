@@ -6,7 +6,7 @@ import { decrypt, encrypt, randomId } from './crypto';
 import { DEFAULT_CATEGORIES, DEFAULT_SETTINGS } from './defaults';
 import { GoogleAuthError, GoogleApiError, refreshAccessToken } from './google';
 import { clearSession, getSession, saveSession, type Session } from './session';
-import { appendRows, deleteRows, findOrCreateDatabase, readAll, updateRows, upsertRows, type Db, type Row } from './sheets';
+import { appendRows, deleteRows, findOrCreateDatabase, readAll, replaceTables, updateRows, upsertRows, type Db, type Row } from './sheets';
 import type {
   AccountStatus, AiProvider, Budget, Category, ConnectedAccountPublic, Settings, SettingsPublic, Transaction, TxStatus, TxType,
 } from './types';
@@ -142,6 +142,11 @@ export async function getSettingsRaw(db: Db): Promise<Settings & { aiApiKeyEnc: 
     subjectKeywords: Array.isArray(map.subjectKeywords) ? (map.subjectKeywords as string[]) : [],
     openingBalance: Number(map.openingBalance) || 0,
     syncDays: Math.min(Math.max(Number(map.syncDays) || 30, 1), 365),
+    nickname: typeof map.nickname === 'string' ? map.nickname : String(map.nickname ?? ''),
+    monthlyBudget: Math.max(Number(map.monthlyBudget) || 0, 0),
+    dailyBudget: Math.max(Number(map.dailyBudget) || 0, 0),
+    payday: Math.min(Math.max(Math.round(Number(map.payday)) || 1, 1), 31),
+    fixedCategoryIds: Array.isArray(map.fixedCategoryIds) ? (map.fixedCategoryIds as string[]) : null,
     aiApiKeyEnc: typeof map.aiApiKey === 'string' ? map.aiApiKey : '',
   };
 }
@@ -199,3 +204,21 @@ export async function processedMessageIds(db: Db): Promise<Set<string>> {
 }
 export const markProcessed = (db: Db, rows: { messageId: string; accountId: string; result: string }[]) =>
   appendRows(db, 'processed', rows.map(r => ({ ...r, processedAt: new Date().toISOString() })));
+
+/** Lupakan email yang tidak ada di `keep` supaya dibaca lagi pada sync berikutnya. */
+export async function forgetProcessed(db: Db, keep: Set<string>): Promise<number> {
+  const rows = await readAll(db, 'processed');
+  const kept = rows.filter(r => keep.has(str(r.messageId)));
+  if (kept.length < rows.length) await replaceTables(db, { processed: kept });
+  return rows.length - kept.length;
+}
+
+// ================================================================ Ganti data (pulihkan backup, data contoh, hapus semua)
+
+export function replaceData(db: Db, d: { transactions: Transaction[]; categories?: Category[]; budgets?: Budget[] }): Promise<void> {
+  return replaceTables(db, {
+    transactions: d.transactions.map(txToRow),
+    ...(d.categories ? { categories: d.categories.map(catToRow) } : {}),
+    ...(d.budgets ? { budgets: d.budgets.map(b => ({ ...b })) } : {}),
+  });
+}

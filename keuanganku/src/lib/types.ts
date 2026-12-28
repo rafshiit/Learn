@@ -54,6 +54,11 @@ export interface Settings {
   subjectKeywords: string[];
   openingBalance: number;
   syncDays: number;
+  nickname: string;
+  monthlyBudget: number; // 0 = tidak dipakai
+  dailyBudget: number;   // 0 = tidak dipakai
+  payday: number;        // 1–31; 1 = bulan kalender
+  fixedCategoryIds: string[] | null; // sewa & tagihan; null = ditebak dari nama
 }
 
 export interface SettingsPublic extends Settings {

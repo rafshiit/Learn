@@ -1,14 +1,17 @@
 'use client';
 
-import { ArrowDownRight, ArrowUpRight, BellRing, Landmark, Plus, Scale } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
-import { CashflowChart, CategoryDonut, type CashflowPoint, type Slice } from '@/components/charts';
+import { useEffect, useMemo, useState } from 'react';
+import { Avatar, useAddTx } from '@/components/app-shell';
+import { DailyBudgetCard, MonthlyBudgetCard } from '@/components/budget-cards';
+import { BalanceLine, CashflowChart, CategoryBars, type CashflowPoint } from '@/components/charts';
 import { useApp } from '@/components/data';
 import { FilterBar } from '@/components/filter-bar';
-import { TxForm } from '@/components/tx-form';
-import { Button, Card, CategoryBadge, cx, Empty, PageHeader } from '@/components/ui';
-import { filterTx, fmtDate, localDay, rupiah } from '@/lib/format';
+import { Card, cx, Empty, IconTile, Mascot } from '@/components/ui';
+import { filterTx, fmtDate, localDay, rupiah, todayLocal, TZ } from '@/lib/format';
+import { dailyStatus, fixedCategories, monthlyStatus, sliceByCategory, spendingChange } from '@/lib/insight';
+import type { AppData } from '@/components/data';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
@@ -28,25 +31,53 @@ function buckets(from: string, to: string): { key: string; label: string }[] {
   return out;
 }
 
-function Stat({ label, value, icon: Icon, tone, note }: { label: string; value: number; icon: typeof Scale; tone?: 'income' | 'expense' | 'net'; note?: string }) {
-  // Angka memakai warna teks; warna seri hanya sebagai penanda di samping label.
-  const color = tone === 'net' && value < 0 ? 'text-critical' : 'text-ink';
-  const swatch = tone === 'income' ? 'bg-income' : tone === 'expense' ? 'bg-expense' : '';
+function greeting() {
+  const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
+  return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam';
+}
+
+const HIDE_KEY = 'kk_hide_balance';
+const MASK = 'Rp ••••••';
+
+function HeroStat({ label, value, icon: Icon, tone, onClick }: { label: string; value: string; icon: typeof ArrowUpRight; tone: string; onClick: () => void }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface p-5">
-      <div className="flex items-center justify-between text-[13px] text-muted">
-        <span className="flex items-center gap-2">{swatch && <span className={cx('size-2.5 rounded-sm', swatch)} aria-hidden />}{label}</span>
-        <Icon size={18} aria-hidden />
-      </div>
-      <p className={cx('mt-2 text-[26px] font-semibold tracking-tight tabular', color)}>{rupiah(value)}</p>
-      {note && <p className="mt-1 text-xs text-muted">{note}</p>}
-    </div>
+    <button type="button" onClick={onClick} title={`Tambah ${label.toLowerCase()}`}
+      className="min-w-0 rounded-2xl bg-black/15 p-3 text-left ring-1 ring-white/25 transition hover:bg-black/25 focus-visible:outline-2 focus-visible:outline-white">
+      <span className="flex items-center gap-2 text-xs font-bold">
+        <span className={cx('grid size-5 shrink-0 place-items-center rounded-full bg-white', tone)}><Icon size={13} strokeWidth={3} aria-hidden /></span>{label}
+      </span>
+      <span className="mt-1.5 block font-display text-xs font-bold tabular min-[380px]:text-[13px] sm:text-[15px]">{value}</span>
+      <span className="sr-only">. Ketuk untuk menambah {label.toLowerCase()}</span>
+    </button>
   );
+}
+
+/** Kalimat maskot: hal paling mendesak dulu. */
+function mascotLine(data: AppData, net: number): string {
+  const { dailyBudget, monthlyBudget, payday } = data.settings;
+  if (dailyBudget) {
+    const left = dailyBudget - dailyStatus(data.transactions, fixedCategories(data.settings, data.categories), dailyBudget).spent;
+    return left < 0 ? 'Budget hari ini sudah lewat. Besok mulai lagi, ya.' : `Hari ini masih bisa belanja ${rupiah(left)}.`;
+  }
+  if (monthlyBudget) {
+    const m = monthlyStatus(data.transactions, monthlyBudget, payday);
+    return m.left > 0 ? `Kamu masih bisa belanja ${rupiah(m.perDay)} per hari.` : 'Budget periode ini sudah habis.';
+  }
+  return net >= 0 ? 'Pemasukan menutup pengeluaran di periode ini.' : 'Pengeluaran melebihi pemasukan di periode ini.';
 }
 
 export default function DashboardPage() {
   const { data, filter, catById, sourceLabel } = useApp();
-  const [formOpen, setFormOpen] = useState(false);
+  const addTx = useAddTx();
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- baca preferensi tersimpan sekali setelah mount
+    setHidden(localStorage.getItem(HIDE_KEY) === '1');
+  }, []);
+  const toggleHidden = () => {
+    setHidden(!hidden);
+    localStorage.setItem(HIDE_KEY, hidden ? '0' : '1');
+  };
 
   const view = useMemo(() => {
     if (!data) return null;
@@ -67,18 +98,16 @@ export default function DashboardPage() {
       if (p) p[t.type] += t.amount;
     }
 
-    const byCat = new Map<string, Slice>();
-    for (const t of approved.filter(x => x.type === 'expense')) {
-      const c = catById.get(t.categoryId);
-      const key = c?.id || '__none';
-      const s = byCat.get(key) || { id: key, name: c?.name || 'Tanpa kategori', icon: c?.icon || '❔', color: c?.color || '#8b929e', value: 0 };
-      s.value += t.amount;
-      byCat.set(key, s);
-    }
+    // Saldo berjalan per titik; hari yang belum terjadi tidak digambar.
+    const flows = [...map.entries()].filter(([k]) => k <= todayLocal().slice(0, k.length));
+    const start = balance - (income - expense);
+    const line = flows.map((_, i) => flows.slice(0, i + 1).reduce((s, [, p]) => s + p.income - p.expense, start));
 
     return {
+      line,
       income, expense, net: income - expense, balance,
-      cashflow: [...map.values()], slices: [...byCat.values()],
+      cashflow: [...map.values()], slices: sliceByCategory(approved, 'expense', catById),
+      change: spendingChange(data.transactions, filter, data.settings.payday, filter.source),
       recent: approved.slice(0, 6),
       pending: data.transactions.filter(t => t.status === 'pending').length,
     };
@@ -86,64 +115,91 @@ export default function DashboardPage() {
 
   if (!data || !view) return null;
 
+  const money = (n: number) => (hidden ? MASK : rupiah(n));
+  const amount = money(view.balance);
+  const bubble = 'mb-4 block w-fit rounded-2xl rounded-tl-md bg-surface px-4 py-2.5 text-[13px] font-semibold shadow-soft';
+
   return (
     <>
-      <PageHeader title="Dashboard" subtitle={`${fmtDate(`${filter.from}T12:00:00+07:00`)} – ${fmtDate(`${filter.to}T12:00:00+07:00`)}`}
-        actions={<Button onClick={() => setFormOpen(true)}><Plus size={16} /> Transaksi</Button>} />
+      <header className="mb-3 flex items-center gap-3">
+        <Mascot />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm text-muted">{greeting()}</p>
+          <h1 className="truncate font-display text-[22px] font-bold leading-tight tracking-tight">{data.settings.nickname || data.me.name.split(' ')[0]}</h1>
+        </div>
+        <Link href="/pengaturan" aria-label="Pengaturan" className="rounded-2xl ring-4 ring-surface shadow-soft"><Avatar className="size-12" /></Link>
+      </header>
 
-      <div className="mb-6 rounded-2xl border border-line bg-surface px-4 py-3"><FilterBar /></div>
-
-      {view.pending > 0 && (
-        <Link href="/transaksi?tab=review"
-          className="mb-6 flex items-center gap-3 rounded-2xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm text-accent hover:brightness-105">
-          <BellRing size={18} />
-          <span className="flex-1"><strong>{view.pending} transaksi dari email</strong> menunggu konfirmasi sebelum masuk laporan.</span>
-          <span className="font-medium">Tinjau →</span>
+      {view.pending > 0 ? (
+        <Link href="/transaksi?tab=review" className={bubble}>
+          {view.pending} transaksi dari email menunggu konfirmasi. <span className="text-accent">Tinjau →</span>
         </Link>
+      ) : view.income + view.expense > 0 && (
+        <p className={bubble}>{mascotLine(data, view.net)}</p>
       )}
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Total Pemasukan" value={view.income} icon={ArrowDownRight} tone="income" />
-        <Stat label="Total Pengeluaran" value={view.expense} icon={ArrowUpRight} tone="expense" />
-        <Stat label="Selisih (Net Cashflow)" value={view.net} icon={Scale} tone="net" />
-        <Stat label="Saldo Akhir" value={view.balance} icon={Landmark} tone="net"
-          note={filter.source === 'all' ? `Saldo awal + semua transaksi s.d. ${fmtDate(`${filter.to}T12:00:00+07:00`)}` : 'Tanpa saldo awal (filter 1 sumber)'} />
-      </div>
+      <section className="mb-5 space-y-4 rounded-[32px] bg-hero p-6 text-white shadow-[0_24px_48px_-24px_#c026d3]">
+        <div>
+          <div className="flex items-center justify-between">
+            <h2 className="rounded-full bg-black/15 px-3 py-1.5 text-xs font-bold">Saldo Akhir</h2>
+            <button type="button" onClick={toggleHidden} aria-pressed={hidden} aria-label="Sembunyikan saldo"
+              className="grid size-10 place-items-center rounded-full bg-black/15 hover:bg-black/25 focus-visible:outline-2 focus-visible:outline-white">{hidden ? <EyeOff size={18} /> : <Eye size={18} />}</button>
+          </div>
+          <p className={cx('mt-3 font-display font-bold tracking-tight tabular',
+            amount.length > 17 ? 'text-xl sm:text-2xl' : amount.length > 13 ? 'text-2xl sm:text-3xl' : 'text-[27px] sm:text-4xl')}>{amount}</p>
+          <p className="mt-1.5 text-xs font-medium">
+            {filter.source === 'all' ? `Saldo awal + semua transaksi s.d. ${fmtDate(`${filter.to}T12:00:00+07:00`)}` : 'Tanpa saldo awal (filter 1 sumber)'}
+          </p>
+          {view.change !== null && (
+            <p className="mt-1 text-xs font-medium">Pengeluaran {view.change === 0 ? 'sama dengan' : <>{view.change > 0 ? 'naik' : 'turun'} <strong>{Math.abs(view.change)}%</strong> dari</>} periode lalu di hari yang sama</p>
+          )}
+        </div>
+        <BalanceLine points={view.line} />
+        <div className="grid grid-cols-2 gap-2.5">
+          <HeroStat label="Pemasukan" value={money(view.income)} icon={ArrowDownLeft} tone="text-emerald-700" onClick={() => addTx('income')} />
+          <HeroStat label="Pengeluaran" value={money(view.expense)} icon={ArrowUpRight} tone="text-rose-600" onClick={() => addTx('expense')} />
+        </div>
+        <p className="flex items-baseline justify-between gap-3 text-xs font-bold">
+          Selisih periode ini <span className="font-display text-[13px] tabular">{hidden ? MASK : `${view.net < 0 ? '−' : '+'} ${rupiah(Math.abs(view.net))}`}</span>
+        </p>
+      </section>
 
-      <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
+      <div className="space-y-5">
+        <DailyBudgetCard />
+        <MonthlyBudgetCard />
+        <FilterBar />
+
         <Card title="Pemasukan vs Pengeluaran">
           {view.income + view.expense > 0 ? <CashflowChart data={view.cashflow} />
-            : <Empty title="Belum ada transaksi di periode ini">Tambahkan transaksi manual atau sinkronkan email di menu Pengaturan.</Empty>}
+            : <Empty title="Belum ada transaksi di periode ini">Ketuk tombol + untuk mencatat, atau sinkronkan email di Pengaturan.</Empty>}
         </Card>
-        <Card title="Pengeluaran per kategori">
-          {view.slices.length ? <CategoryDonut slices={view.slices} /> : <Empty title="Belum ada pengeluaran" />}
+
+        <Card title="Pengeluaran terbesar" action={<Link href="/statistik" className="shrink-0 text-[13px] font-bold text-accent">Detail</Link>}>
+          {view.slices.length ? <CategoryBars slices={view.slices.slice(0, 4)} total={view.expense} /> : <Empty title="Belum ada pengeluaran" />}
+        </Card>
+
+        <Card title="Transaksi terbaru" action={<Link href="/transaksi" className="shrink-0 text-[13px] font-bold text-accent">Lihat semua</Link>}>
+          {view.recent.length ? (
+            <ul className="space-y-4">
+              {view.recent.map(t => {
+                const c = catById.get(t.categoryId);
+                return (
+                  <li key={t.id} className="flex items-center gap-3">
+                    <IconTile icon={c?.icon} color={c?.color} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[15px] font-semibold">{t.description || t.merchant || '(tanpa deskripsi)'}</p>
+                      <p className="truncate text-xs text-muted">{c?.name || 'Tanpa kategori'} · {fmtDate(t.date)} · {sourceLabel(t.source)}</p>
+                    </div>
+                    <span className={cx('shrink-0 font-display text-[13px] font-bold tabular', t.type === 'income' && 'text-pos')}>
+                      {t.type === 'income' ? '+' : '−'} {rupiah(t.amount)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : <Empty title="Belum ada transaksi" />}
         </Card>
       </div>
-
-      <Card className="mt-6" title="Transaksi terbaru" action={<Link href="/transaksi" className="text-sm font-medium text-accent">Lihat semua</Link>}>
-        {view.recent.length ? (
-          <ul className="divide-y divide-line">
-            {view.recent.map(t => {
-              const c = catById.get(t.categoryId);
-              return (
-                <li key={t.id} className="flex items-center gap-4 py-3">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-2" aria-hidden>{c?.icon || '❔'}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{t.description || t.merchant || '(tanpa deskripsi)'}</p>
-                    <p className="truncate text-xs text-muted">{fmtDate(t.date)} · {sourceLabel(t.source)}</p>
-                  </div>
-                  <div className="hidden sm:block"><CategoryBadge name={c?.name || 'Tanpa kategori'} color={c?.color} /></div>
-                  <span className={cx('w-[130px] text-right text-sm font-semibold tabular', t.type === 'income' ? 'text-pos' : 'text-ink')}>
-                    {t.type === 'income' ? '+' : '−'} {rupiah(t.amount)}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        ) : <Empty title="Belum ada transaksi" />}
-      </Card>
-
-      <TxForm open={formOpen} onClose={() => setFormOpen(false)} />
     </>
   );
 }

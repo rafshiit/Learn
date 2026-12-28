@@ -1,13 +1,13 @@
 'use client';
 
-import { Bot, Check, Inbox, Pencil, Plus, RefreshCw, Search, Trash2, X } from 'lucide-react';
+import { Bot, Check, Inbox, Pencil, RefreshCw, Search, Trash2, X } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { useApp } from '@/components/data';
 import { FilterBar } from '@/components/filter-bar';
 import { TxForm } from '@/components/tx-form';
-import { Button, Card, CategoryBadge, cx, Empty, Input, PageHeader, Segmented, Select, StatusPill } from '@/components/ui';
-import { filterTx, fmtDateTime, rupiah } from '@/lib/format';
+import { Button, Card, cx, Empty, IconTile, Input, PageHeader, Segmented, Select, StatusPill } from '@/components/ui';
+import { filterTx, fmtDate, fmtDateTime, localDay, rupiah, todayLocal } from '@/lib/format';
 import type { Transaction, TxType } from '@/lib/types';
 
 type Tab = 'all' | 'review';
@@ -27,15 +27,14 @@ export function TransactionsView() {
 
   return (
     <>
-      <PageHeader title="Transaksi & Review Sync" subtitle="Semua catatan keuangan, termasuk yang terdeteksi otomatis dari email."
-        actions={<Button onClick={() => { setEditing(null); setFormOpen(true); }}><Plus size={16} /> Tambah manual</Button>} />
+      <PageHeader title="Transaksi" subtitle="Semua catatan keuangan, termasuk yang terdeteksi otomatis dari email." />
 
       <div className="mb-5">
         <Segmented value={tab} onChange={v => router.replace(v === 'review' ? '/transaksi?tab=review' : '/transaksi')}
           options={[
             { value: 'all', label: 'Semua Transaksi' },
-            { value: 'review', label: <span className="flex items-center gap-2">Perlu Konfirmasi (Email Sync)
-              {pending > 0 && <span className="rounded-full bg-accent px-1.5 text-[11px] text-white tabular">{pending}</span>}</span> },
+            { value: 'review', label: <span className="flex items-center gap-2">Perlu Konfirmasi
+              {pending > 0 && <span className="rounded-full bg-critical px-1.5 text-[11px] text-white tabular dark:text-black">{pending}</span>}</span> },
           ]} />
       </div>
 
@@ -65,6 +64,15 @@ function AllTab({ onEdit }: { onEdit: (t: Transaction) => void }) {
         .some(s => (s || '').toLowerCase().includes(needle)));
   }, [data, filter, q, type, cat, status, catById]);
 
+  const days = useMemo(() => {
+    const map = new Map<string, Transaction[]>();
+    for (const t of rows) {
+      const k = localDay(t.date);
+      map.set(k, [...(map.get(k) || []), t]);
+    }
+    return [...map.entries()];
+  }, [rows]);
+
   const totals = rows.reduce((s, t) => { s[t.type] += t.amount; return s; }, { income: 0, expense: 0 });
 
   async function remove(t: Transaction) {
@@ -85,83 +93,93 @@ function AllTab({ onEdit }: { onEdit: (t: Transaction) => void }) {
   }
 
   return (
-    <Card>
-      <div className="mb-4 space-y-3">
+    <div className="space-y-4">
+      <Card className="space-y-2">
+        <div className="relative">
+          <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
+          <Input aria-label="Cari transaksi" placeholder="Cari deskripsi, merchant, kategori…" value={q} onChange={e => setQ(e.target.value)} className="pl-11" />
+        </div>
         <FilterBar />
-        <div className="flex flex-wrap gap-2">
-          <div className="relative min-w-[220px] flex-1">
-            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
-            <Input aria-label="Cari transaksi" placeholder="Cari deskripsi, merchant, kategori…" value={q} onChange={e => setQ(e.target.value)} className="pl-9" />
-          </div>
-          <Select aria-label="Tipe" value={type} onChange={e => setType(e.target.value as typeof type)} className="w-auto">
+        <div className="grid grid-cols-2 gap-2">
+          <Select aria-label="Tipe" value={type} onChange={e => setType(e.target.value as typeof type)}>
             <option value="all">Semua tipe</option><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option>
           </Select>
-          <Select aria-label="Kategori" value={cat} onChange={e => setCat(e.target.value)} className="w-auto max-w-[220px]">
-            <option value="all">Semua kategori</option>
-            {data?.categories.map(c => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
-          </Select>
-          <Select aria-label="Status" value={status} onChange={e => setStatus(e.target.value as typeof status)} className="w-auto">
+          <Select aria-label="Status" value={status} onChange={e => setStatus(e.target.value as typeof status)}>
             <option value="approved">Masuk laporan</option><option value="ignored">Diabaikan</option>
           </Select>
         </div>
-      </div>
+        <Select aria-label="Kategori" value={cat} onChange={e => setCat(e.target.value)}>
+          <option value="all">Semua kategori</option>
+          {data?.categories.map(c => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
+        </Select>
+      </Card>
 
-      <div className="mb-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted">
-        <span>{rows.length} transaksi</span>
-        <span>Masuk <strong className="text-pos tabular">{rupiah(totals.income)}</strong></span>
-        <span>Keluar <strong className="text-ink tabular">{rupiah(totals.expense)}</strong></span>
+      <div className="grid grid-cols-2 gap-3">
+        <Total label="Pemasukan" value={totals.income} dot="bg-income" className="text-pos" />
+        <Total label="Pengeluaran" value={totals.expense} dot="bg-expense" className="text-critical" />
       </div>
+      <p className="px-1 text-[13px] text-muted">{rows.length} transaksi</p>
 
-      {rows.length === 0 ? <Empty icon={<Inbox size={28} />} title="Tidak ada transaksi yang cocok" /> : (
-        <div className="-mx-5 overflow-x-auto">
-          <table className="w-full min-w-[720px] text-sm">
-            <thead>
-              <tr className="border-y border-line bg-surface-2 text-left text-xs text-muted">
-                <th className="px-5 py-2.5 font-medium">Tanggal</th>
-                <th className="py-2.5 font-medium">Deskripsi</th>
-                <th className="py-2.5 font-medium">Kategori</th>
-                <th className="py-2.5 font-medium">Sumber</th>
-                <th className="py-2.5 text-right font-medium">Nominal</th>
-                <th className="w-[96px] px-5 py-2.5"><span className="sr-only">Aksi</span></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {rows.map(t => {
+      {rows.length === 0 ? <Card><Empty icon={<Inbox size={28} />} title="Tidak ada transaksi yang cocok" /></Card> : days.map(([day, txs]) => {
+        const net = txs.reduce((s, t) => s + (t.type === 'income' ? t.amount : -t.amount), 0);
+        return (
+          <Card key={day}>
+            <div className="mb-4 flex items-baseline justify-between gap-3 text-[13px] font-bold text-muted">
+              <h2>{dayLabel(day)}</h2>
+              <span className="font-display text-xs tabular">{net < 0 ? '−' : '+'} {rupiah(Math.abs(net))}</span>
+            </div>
+            <ul className="space-y-4">
+              {txs.map(t => {
                 const c = catById.get(t.categoryId);
                 return (
-                  <tr key={t.id} className="hover:bg-surface-2/60">
-                    <td className="whitespace-nowrap px-5 py-3 text-muted">{fmtDateTime(t.date)}</td>
-                    <td className="max-w-[280px] py-3">
-                      <p className="truncate font-medium">{t.description || '(tanpa deskripsi)'}</p>
+                  <li key={t.id} className="flex items-start gap-3">
+                    <IconTile icon={c?.icon} color={c?.color} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[15px] font-semibold">{t.description || '(tanpa deskripsi)'}</p>
                       {t.merchant && t.merchant !== t.description && <p className="truncate text-xs text-muted">{t.merchant}</p>}
-                    </td>
-                    <td className="py-3"><CategoryBadge name={c?.name || 'Tanpa kategori'} icon={c?.icon} color={c?.color} /></td>
-                    <td className="max-w-[180px] truncate py-3 text-muted">{sourceLabel(t.source)}</td>
-                    <td className={cx('whitespace-nowrap py-3 text-right font-semibold tabular', t.type === 'income' && 'text-pos')}>
-                      {t.type === 'income' ? '+' : '−'} {rupiah(t.amount)}
-                    </td>
-                    <td className="px-5 py-3">
-                      <div className="flex justify-end gap-1">
+                      <p className="truncate text-xs text-muted">{c?.name || 'Tanpa kategori'}</p>
+                      <p className="truncate text-xs text-muted">{fmtDateTime(t.date)} · {sourceLabel(t.source)}</p>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <span className={cx('font-display text-[13px] font-bold leading-6 tabular', t.type === 'income' && 'text-pos')}>
+                        {t.type === 'income' ? '+' : '−'} {rupiah(t.amount)}
+                      </span>
+                      <div className="-mr-2 flex">
                         {t.status === 'ignored' && <IconBtn label="Pulihkan" onClick={() => restore(t)}><Check size={16} /></IconBtn>}
                         <IconBtn label="Edit" onClick={() => onEdit(t)}><Pencil size={16} /></IconBtn>
                         <IconBtn label="Hapus" onClick={() => remove(t)} danger><Trash2 size={16} /></IconBtn>
                       </div>
-                    </td>
-                  </tr>
+                    </div>
+                  </li>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </Card>
+            </ul>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}
+
+function dayLabel(day: string) {
+  if (day === todayLocal()) return 'Hari ini';
+  if (day === localDay(new Date(Date.now() - 864e5).toISOString())) return 'Kemarin';
+  return fmtDate(`${day}T12:00:00+07:00`);
+}
+
+function Total({ label, value, dot, className }: { label: string; value: number; dot: string; className: string }) {
+  return (
+    <div className="min-w-0 rounded-3xl bg-surface p-4 shadow-soft">
+      <p className="flex items-center gap-2 text-xs font-semibold text-muted"><span className={cx('size-2 rounded-full', dot)} aria-hidden />{label}</p>
+      <p className={cx('mt-1 font-display text-[13px] font-bold tabular sm:text-[15px]', className)}>{rupiah(value)}</p>
+    </div>
   );
 }
 
 function IconBtn({ label, onClick, children, danger }: { label: string; onClick: () => void; children: React.ReactNode; danger?: boolean }) {
   return (
     <button onClick={onClick} title={label} aria-label={label}
-      className={cx('rounded-md p-1.5 text-muted transition hover:bg-surface-2', danger ? 'hover:text-critical' : 'hover:text-ink')}>
+      className={cx('grid size-9 place-items-center rounded-xl text-muted transition hover:bg-surface-2', danger ? 'hover:text-critical' : 'hover:text-ink')}>
       {children}
     </button>
   );
@@ -248,7 +266,7 @@ function ReviewTab({ onEdit }: { onEdit: (t: Transaction) => void }) {
               const cats = (data?.categories || []).filter(c => c.type === t.type);
               const c = catById.get(t.categoryId);
               return (
-                <li key={t.id} className={cx('rounded-xl border p-4 transition', selected.has(t.id) ? 'border-accent/50 bg-accent-soft/40' : 'border-line')}>
+                <li key={t.id} className={cx('rounded-2xl border p-3 transition', selected.has(t.id) ? 'border-accent/50 bg-accent-soft/40' : 'border-line')}>
                   <div className="flex gap-3">
                     <input type="checkbox" aria-label="Pilih" className="mt-1 size-4 shrink-0 accent-[var(--accent)]" checked={selected.has(t.id)} onChange={() => toggle(t.id)} />
                     <div className="min-w-0 flex-1 space-y-3">
@@ -268,7 +286,7 @@ function ReviewTab({ onEdit }: { onEdit: (t: Transaction) => void }) {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
-                        <Select aria-label="Jenis" value={t.type} className="h-9 w-auto"
+                        <Select aria-label="Jenis" value={t.type} className="h-10! w-auto"
                           onChange={e => {
                             const type = e.target.value as TxType;
                             const first = data?.categories.find(x => x.type === type);
@@ -276,12 +294,12 @@ function ReviewTab({ onEdit }: { onEdit: (t: Transaction) => void }) {
                           }}>
                           <option value="expense">Pengeluaran</option><option value="income">Pemasukan</option>
                         </Select>
-                        <Select aria-label="Kategori" value={c ? t.categoryId : ''} className="h-9 w-auto max-w-[240px]"
+                        <Select aria-label="Kategori" value={c ? t.categoryId : ''} className="h-10! min-w-0 max-w-full w-auto"
                           onChange={e => void patch(t, { categoryId: e.target.value })}>
                           {!c && <option value="">Pilih kategori…</option>}
                           {cats.map(x => <option key={x.id} value={x.id}>{x.icon} {x.name}</option>)}
                         </Select>
-                        <div className="ml-auto flex gap-2">
+                        <div className="-ml-7 flex w-[calc(100%+1.75rem)] gap-1.5 *:flex-1 *:px-2">
                           <Button size="sm" variant="ghost" onClick={() => onEdit(t)}><Pencil size={14} /> Edit</Button>
                           <Button size="sm" variant="secondary" onClick={() => bulk([t.id], 'ignore')} loading={busy === 'ignore' + t.id}><X size={14} /> Abaikan</Button>
                           <Button size="sm" onClick={() => bulk([t.id], 'approve')} loading={busy === 'approve' + t.id}><Check size={14} /> Setujui</Button>

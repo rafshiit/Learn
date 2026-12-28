@@ -184,6 +184,28 @@ export async function deleteRows(db: Db, table: TableName, ids: string[]): Promi
   return indexes.length;
 }
 
+/**
+ * Ganti seluruh isi beberapa tab (header tetap) dalam SATU batchUpdate: Sheets menjalankannya atomik,
+ * jadi kalau gagal, data lama tetap utuh. stringValue tidak pernah dibaca sebagai rumus.
+ */
+export async function replaceTables(db: Db, tables: Partial<Record<TableName, Row[]>>): Promise<void> {
+  db.cache = undefined;
+  const ids = await tabIds(db);
+  const requests = (Object.entries(tables) as [TableName, Row[]][]).flatMap(([t, rows]) => [
+    { updateSheetProperties: { properties: { sheetId: ids[t], gridProperties: { rowCount: Math.max(1000, rows.length + 100) } }, fields: 'gridProperties.rowCount' } },
+    {
+      updateCells: {
+        range: { sheetId: ids[t], startRowIndex: 1, startColumnIndex: 0, endColumnIndex: TABLES[t].length },
+        fields: 'userEnteredValue', // sel dalam range yang tidak diisi `rows` ikut dikosongkan
+        rows: rows.map(r => ({
+          values: toRow(t, r).map(v => (v === '' ? {} : { userEnteredValue: typeof v === 'number' ? { numberValue: v } : { stringValue: v } })),
+        })),
+      },
+    },
+  ]);
+  await gfetch(`${SHEETS}/${db.sheetId}:batchUpdate`, db.token, { method: 'POST', body: JSON.stringify({ requests }) });
+}
+
 export function sheetUrl(sheetId: string) {
   return `https://docs.google.com/spreadsheets/d/${sheetId}/edit`;
 }

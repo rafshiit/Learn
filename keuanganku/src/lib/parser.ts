@@ -1,4 +1,4 @@
-import type { AiProvider, Category, TxType } from './types';
+import type { AiProvider, Category, Transaction, TxType } from './types';
 import { DEFAULT_AI_MODEL } from './defaults';
 
 export interface ParsedTx {
@@ -82,6 +82,19 @@ export function autoCategory(text: string, type: TxType, categories: Category[])
     .find(c => c.keywords.some(k => k && new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRe(k.toLowerCase())}($|[^\\p{L}\\p{N}])`, 'u').test(lower)));
 }
 
+export const merchantKey = (type: TxType, merchant: string) => `${type}:${merchant.trim().toLowerCase()}`;
+
+/** Ingatan merchant: kategori terakhir yang kamu setujui untuk tiap merchant. `txs` urut dari yang terbaru. */
+export function merchantMemory(txs: Transaction[]): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const t of txs) {
+    if (t.status !== 'approved' || !t.merchant.trim() || !t.categoryId) continue;
+    const k = merchantKey(t.type, t.merchant);
+    if (!map.has(k)) map.set(k, t.categoryId);
+  }
+  return map;
+}
+
 export function fallbackCategory(type: TxType, categories: Category[]): Category | undefined {
   const ofType = categories.filter(c => c.type === type);
   return ofType.find(c => c.keywords.length === 0) || ofType[ofType.length - 1];
@@ -90,6 +103,12 @@ export function fallbackCategory(type: TxType, categories: Category[]): Category
 // ================================================================ Parser AI
 
 const MAX_CHARS = 6000;
+
+/** Samarkan nomor rekening/kartu (sisakan 4 digit akhir) sebelum teks dikirim ke AI. Nominal "Rp…" dibiarkan. */
+export function maskNumbers(text: string): string {
+  return text.replace(/(?<!(?:Rp\.?|IDR)\s?)(?<![\d.,])(?:\d{4}(?:[ -]\d{4}){2,3}(?:[ -]\d{1,3})?|\d{10,19})(?![\d]|[.,]\d)/gi,
+    m => '*'.repeat(6) + m.replace(/\D/g, '').slice(-4));
+}
 
 function buildPrompt(email: { subject: string; from: string; date: string; body: string }, categories: Category[]) {
   const cats = (t: TxType) => categories.filter(c => c.type === t).map(c => c.name).join(', ');

@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { monthRange } from '@/lib/format';
+import { periodAt } from '@/lib/period';
 import type { Budget, Category, ConnectedAccountPublic, SettingsPublic, Transaction } from '@/lib/types';
 
 export interface AppData {
@@ -26,6 +26,8 @@ interface Ctx {
   toast: (text: string, kind?: Toast['kind']) => void;
   filter: GlobalFilter;
   setFilter: (f: GlobalFilter) => void;
+  /** Kembali ke periode berjalan. */
+  resetFilter: () => void;
   catById: Map<string, Category>;
   sourceLabel: (source: string) => string;
 }
@@ -45,7 +47,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const [filter, setFilterState] = useState<GlobalFilter>(() => ({ ...monthRange(), source: 'all' }));
+  const [saved, setFilterState] = useState<GlobalFilter | null>(null);
 
   useEffect(() => {
     try {
@@ -59,6 +61,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setFilterState(f);
     localStorage.setItem(FILTER_KEY, JSON.stringify(f));
   }, []);
+
+  const resetFilter = useCallback(() => {
+    setFilterState(null);
+    localStorage.removeItem(FILTER_KEY);
+  }, []);
+
+  const payday = data?.settings.payday || 1;
+  const filter = useMemo(() => saved || { ...periodAt(payday), source: 'all' }, [saved, payday]);
 
   const toast = useCallback((text: string, kind: Toast['kind'] = 'ok') => {
     const id = Date.now() + Math.random();
@@ -101,14 +111,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return data?.accounts.find(a => a.id === source)?.email || 'Akun terputus';
   }, [data]);
 
-  const value: Ctx = { data, error, loading, reload, api, toast, filter, setFilter, catById, sourceLabel };
+  const value: Ctx = { data, error, loading, reload, api, toast, filter, setFilter, resetFilter, catById, sourceLabel };
 
   return (
     <DataCtx.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-[min(92vw,380px)] flex-col gap-2" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-0 bottom-28 z-50 mx-auto flex w-[min(92vw,416px)] flex-col gap-2" aria-live="polite">
         {toasts.map(t => (
-          <div key={t.id} className={`pointer-events-auto rounded-xl border px-4 py-3 text-sm shadow-lg ${t.kind === 'error'
+          <div key={t.id} className={`pointer-events-auto rounded-2xl border px-4 py-3 text-sm font-medium shadow-lg ${t.kind === 'error'
             ? 'border-critical/40 bg-surface text-critical' : 'border-line bg-surface text-ink'}`}>
             {t.kind === 'error' ? '⚠️ ' : '✓ '}{t.text}
           </div>

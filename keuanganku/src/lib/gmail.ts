@@ -1,7 +1,7 @@
 import 'server-only';
 import { decrypt, encrypt, randomId } from './crypto';
 import { GoogleAuthError, gfetch, refreshAccessToken } from './google';
-import { autoCategory, fallbackCategory, parseWithAi, parseWithRegex, type ParsedTx } from './parser';
+import { autoCategory, fallbackCategory, maskNumbers, merchantKey, parseWithAi, parseWithRegex, type ParsedTx } from './parser';
 import { addTransactions, markProcessed, saveAccount, type ConnectedAccount } from './repo';
 import type { Db } from './sheets';
 import type { Category, Settings, Transaction } from './types';
@@ -90,12 +90,22 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (t: T) => Promise<R
   return out;
 }
 
+/** Hitung email yang cocok dengan aturan (untuk tombol Tes), tanpa membaca isinya. */
+export async function countMatches(db: Db, acc: ConnectedAccount, settings: Settings) {
+  const token = await gmailAccessToken(db, acc);
+  const q = new URLSearchParams({ q: buildQuery(settings), maxResults: '100' });
+  const r = await gfetch<{ messages?: unknown[]; nextPageToken?: string }>(`${GMAIL}/messages?${q}`, token);
+  return { count: r.messages?.length || 0, more: !!r.nextPageToken };
+}
+
 // ---------------------------------------------------------------- sync
 
 export interface SyncContext {
   settings: Settings;
   categories: Category[];
   processed: Set<string>;
+  /** merchantKey → categoryId dari transaksi yang sudah disetujui */
+  merchants: Map<string, string>;
   apiKey: string;
 }
 
@@ -129,7 +139,7 @@ export async function syncAccount(db: Db, acc: ConnectedAccount, ctx: SyncContex
     let parser: Transaction['parser'] = 'regex';
     if (useAi) {
       try {
-        p = await parseWithAi(ctx.settings.aiProvider as 'gemini' | 'openai', ctx.apiKey, ctx.settings.aiModel, msg, ctx.categories);
+        p = await parseWithAi(ctx.settings.aiProvider as 'gemini' | 'openai', ctx.apiKey, ctx.settings.aiModel, { ...msg, body: maskNumbers(msg.body) }, ctx.categories);
         parser = 'ai';
       } catch (e) {
         console.warn('AI parser gagal, pakai regex:', e);
@@ -151,7 +161,9 @@ export async function syncAccount(db: Db, acc: ConnectedAccount, ctx: SyncContex
     }
     const type = p.type || 'expense';
     const text = `${msg.subject}\n${p.merchant}\n${msg.body}`;
-    const cat = autoCategory(text, type, ctx.categories)
+    const remembered = p.merchant ? ctx.merchants.get(merchantKey(type, p.merchant)) : undefined;
+    const cat = ctx.categories.find(c => c.id === remembered)
+      || autoCategory(text, type, ctx.categories)
       || ctx.categories.find(c => c.type === type && c.name.toLowerCase() === (p.categoryName || '').toLowerCase())
       || fallbackCategory(type, ctx.categories);
 
