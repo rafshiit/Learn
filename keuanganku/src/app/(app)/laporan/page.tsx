@@ -1,18 +1,19 @@
 'use client';
 
-import { FileSpreadsheet, FileText } from 'lucide-react';
+import { FileSpreadsheet, FileText } from '@/components/icons';
 import { useMemo, useState } from 'react';
 import { useApp } from '@/components/data';
 import { FilterBar } from '@/components/filter-bar';
-import { Card, cx, Empty, PageHeader, Select } from '@/components/ui';
+import { Card, cx, Empty, MainNumber, PageHeader, Select, ThumbBar, ThumbSpacer } from '@/components/ui';
 import { downloadBlob } from '@/lib/download';
 import { filterTx, localDay, rupiah } from '@/lib/format';
+import { rangeLabel } from '@/lib/period';
 
 const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
 const exportBtn = 'inline-flex h-12 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold disabled:opacity-50';
-const primary = 'bg-brand text-white hover:brightness-110';
-const secondary = 'border border-line hover:bg-surface-2';
+const primary = 'bg-primary text-on-primary hover:opacity-90';
+const secondary = 'solid border border-line max-lg:bg-surface hover:bg-surface-2';
 const xlsxLabel = <><FileSpreadsheet size={16} aria-hidden /> Excel (.xlsx)</>;
 const csvLabel = <><FileText size={16} aria-hidden /> CSV</>;
 
@@ -52,15 +53,16 @@ export default function LaporanPage() {
   return (
     <>
       <PageHeader title="Laporan & Export" subtitle="Unduh riwayat transaksi sesuai filter bulan dan akun." />
+      <MainNumber label={`Selisih ${rangeLabel(filter)}`} value={`${total.income < total.expense ? '−' : '+'} ${rupiah(Math.abs(total.income - total.expense))}`} note={`${summary.count} transaksi siap diunduh`} />
 
-      <div className="lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-5">
-      <Card className="mb-5 space-y-2 lg:sticky lg:top-8 lg:mb-0">
+      <div className="lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-x-12 lg:gap-y-6">
+      <Card className="mb-3 space-y-2 lg:sticky lg:top-8 lg:mb-0">
         <FilterBar />
         <Select className="max-lg:pl-3" aria-label="Status" value={status} onChange={e => setStatus(e.target.value as typeof status)}>
           <option value="approved">Hanya yang masuk laporan</option>
           <option value="all">Termasuk perlu konfirmasi &amp; diabaikan</option>
         </Select>
-        <div className="grid grid-cols-2 gap-2 pt-2">
+        <ThumbBar className="grid grid-cols-2 gap-2 lg:pt-2">
           {mode === 'cloud' ? <>
             <a href={`/api/export?${q}&format=xlsx`} className={cx(exportBtn, primary, !summary.count && 'pointer-events-none opacity-50')}>{xlsxLabel}</a>
             <a href={`/api/export?${q}&format=csv`} className={cx(exportBtn, secondary, !summary.count && 'pointer-events-none opacity-50')}>{csvLabel}</a>
@@ -68,8 +70,8 @@ export default function LaporanPage() {
             <button type="button" onClick={() => exportLocal('xlsx')} disabled={!summary.count} className={cx(exportBtn, primary)}>{xlsxLabel}</button>
             <button type="button" onClick={() => exportLocal('csv')} disabled={!summary.count} className={cx(exportBtn, secondary)}>{csvLabel}</button>
           </>}
-        </div>
-        <p className="pt-1 text-center text-[13px] text-muted">{summary.count} transaksi akan diekspor</p>
+        </ThumbBar>
+        <p className="pt-1 text-center text-[13px] max-lg:hidden text-muted">{summary.count} transaksi akan diekspor</p>
       </Card>
 
       <Card title="Ringkasan per bulan">
@@ -83,6 +85,7 @@ export default function LaporanPage() {
         )}
       </Card>
       </div>
+      <ThumbSpacer />
     </>
   );
 }
@@ -97,7 +100,7 @@ function MonthRow({ label, count, income, expense }: { label: string; count: num
       <dl className="mt-2 space-y-1 text-sm tabular [&>div]:flex [&>div]:justify-between [&_dt]:text-muted">
         <div><dt>Pemasukan</dt><dd className="font-semibold text-pos">{rupiah(income)}</dd></div>
         <div><dt>Pengeluaran</dt><dd className="font-semibold">{rupiah(expense)}</dd></div>
-        <div><dt>Selisih</dt><dd className={cx('font-display text-[15px] font-bold', net < 0 && 'text-critical')}>{rupiah(net)}</dd></div>
+        <div><dt>Selisih</dt><dd className={cx('text-[15px] font-bold', net < 0 && 'text-critical')}>{rupiah(net)}</dd></div>
       </dl>
     </li>
   );

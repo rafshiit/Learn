@@ -1,5 +1,6 @@
 'use client';
 
+import { AlertTriangle, Check } from './icons';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { MODE_KEY, type Mode } from '@/lib/local-store';
 import { periodAt } from '@/lib/period';
@@ -151,11 +152,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
   return (
     <DataCtx.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-28 z-50 mx-auto flex w-[min(92vw,416px)] flex-col gap-2" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-0 bottom-40 z-50 lg:bottom-28 mx-auto flex w-[min(92vw,416px)] flex-col gap-2" aria-live="polite">
         {toasts.map(t => (
-          <div key={t.id} className={`pointer-events-auto rounded-2xl border px-4 py-3 text-sm font-medium shadow-lg ${t.kind === 'error'
+          <div key={t.id} className={`pointer-events-auto rounded-2xl border flex items-start gap-2 px-4 py-3 text-sub font-semibold shadow-lg ${t.kind === 'error'
             ? 'border-critical/40 bg-surface text-critical' : 'border-line bg-surface text-ink'}`}>
-            {t.kind === 'error' ? '⚠️ ' : '✓ '}{t.text}
+            {t.kind === 'error' ? <AlertTriangle size={18} className="mt-px shrink-0" aria-hidden /> : <Check size={18} className="mt-px shrink-0" aria-hidden />}<span className="min-w-0">{t.text}</span>
           </div>
         ))}
       </div>

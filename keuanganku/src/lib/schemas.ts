@@ -9,6 +9,9 @@ export const TxInput = z.object({
   merchant: z.string().max(100).default(''),
 });
 
+/** Tambah transaksi; billRef menandai pembayaran tagihan (lihat plan.ts). */
+export const TxCreate = TxInput.extend({ billRef: z.string().regex(/^bill:[\w-]{1,64}:\d{4}-\d{2}$/).optional() });
+
 export const TxPatch = TxInput.partial().extend({
   status: z.enum(['pending', 'approved', 'ignored']).optional(),
 });
@@ -31,6 +34,22 @@ export const BudgetInput = z.object({
   amount: z.number().min(0).max(1e13),
 });
 
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'tanggal tidak valid').refine(s => !Number.isNaN(Date.parse(s)), 'tanggal tidak valid');
+const rupiahAmount = z.number().int().positive().max(1e13);
+const planId = z.string().regex(/^[\w-]{1,64}$/);
+// Satu sel Google Sheet memuat paling banyak 50.000 karakter.
+const fitsCell = (v: unknown) => JSON.stringify(v).length < 45_000;
+
+const Goals = z.array(z.object({
+  id: planId, name: z.string().trim().min(1).max(40), icon: z.string().trim().min(1).max(8), target: rupiahAmount, monthly: rupiahAmount,
+  deposits: z.array(z.object({ day, amount: rupiahAmount })),
+})).max(30).refine(fitsCell, 'terlalu banyak setoran; hapus target yang sudah selesai');
+
+const Bills = z.array(z.object({
+  id: planId, name: z.string().trim().min(1).max(60), amount: rupiahAmount, day: z.number().int().min(1).max(31),
+  categoryId: z.string().max(64), since: day,
+})).max(100).refine(fitsCell, 'terlalu banyak tagihan');
+
 export const SettingsInput = z.object({
   aiProvider: z.enum(['none', 'gemini', 'openai']).optional(),
   aiModel: z.string().max(80).optional(),
@@ -44,6 +63,8 @@ export const SettingsInput = z.object({
   dailyBudget: z.number().int().min(0).max(1e13).optional(),
   payday: z.number().int().min(1).max(31).optional(),
   fixedCategoryIds: z.array(z.string().max(64)).max(200).nullable().optional(),
+  goals: Goals.optional(),
+  bills: Bills.optional(),
 });
 
 const id = z.string().min(1).max(64);

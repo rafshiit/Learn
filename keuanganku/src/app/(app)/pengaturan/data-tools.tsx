@@ -1,6 +1,6 @@
 'use client';
 
-import { Database, Download, Sparkles, Trash2, Upload } from 'lucide-react';
+import { Database, DownloadSolid, SparklesSolid, Trash2Solid, UploadSolid, type Icon as IconType } from '@/components/icons';
 import { useRef, useState } from 'react';
 import { useApp } from '@/components/data';
 import { Button, Card, cx, Field, Input, Modal } from '@/components/ui';
@@ -62,11 +62,11 @@ export function DataTools() {
   return (
     <Card title={<span className="flex items-center gap-2"><Database size={18} /> Backup &amp; Data</span>}>
       <div className="-mx-2">
-        <Item icon={Download} tint="bg-sky-500/15 text-sky-700 dark:text-sky-300" label="Unduh backup" note="Transaksi, kategori, anggaran, pengaturan (JSON)" onClick={exportNow} />
-        <Item icon={Upload} tint="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" label="Pulihkan backup" note="Ganti data dengan isi file JSON" onClick={() => file.current?.click()} />
-        <Item icon={Sparkles} tint="bg-teal-500/15 text-teal-700 dark:text-teal-300" label="Muat data contoh" note="6 bulan transaksi acak, mengganti transaksimu"
+        <Item icon={DownloadSolid} tint="bg-sky-500/15 text-sky-700 dark:text-sky-300" label="Unduh backup" note="Transaksi, kategori, anggaran, pengaturan (JSON)" onClick={exportNow} />
+        <Item icon={UploadSolid} tint="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" label="Pulihkan backup" note="Ganti data dengan isi file JSON" onClick={() => file.current?.click()} />
+        <Item icon={SparklesSolid} tint="bg-teal-500/15 text-teal-700 dark:text-teal-300" label="Muat data contoh" note="6 bulan transaksi acak, mengganti transaksimu"
           onClick={() => ask({ title: 'Muat data contoh', word: 'GANTI', done: 'Data contoh dimuat.', warning: `${count} transaksi di ${place} akan diganti dengan transaksi contoh. Kategori, anggaran, dan pengaturan tetap.`, run: () => api('/api/sample', { method: 'POST' }) })} />
-        <Item icon={Trash2} tint="bg-critical/15 text-critical" danger label="Hapus semua data" note="Semua transaksi dan anggaran"
+        <Item icon={Trash2Solid} tint="bg-critical/15 text-critical" danger label="Hapus semua data" note="Semua transaksi dan anggaran"
           onClick={() => ask({ title: 'Hapus semua data', word: 'HAPUS', done: 'Semua transaksi & anggaran dihapus.', warning: `${count} transaksi dan semua anggaran akan dihapus dari ${place}. ${keep}`, run: () => api('/api/data', { method: 'DELETE' }) })} />
       </div>
       <input ref={file} type="file" accept="application/json,.json" className="hidden" aria-label="File backup" onChange={e => void pickFile(e.target.files?.[0])} />
@@ -90,7 +90,7 @@ export function DataTools() {
   );
 }
 
-function Item({ icon: Icon, tint, label, note, onClick, danger }: { icon: typeof Download; tint: string; label: string; note: string; onClick: () => void; danger?: boolean }) {
+function Item({ icon: Icon, tint, label, note, onClick, danger }: { icon: IconType; tint: string; label: string; note: string; onClick: () => void; danger?: boolean }) {
   return (
     <button type="button" onClick={onClick} className="flex w-full items-center gap-4 rounded-2xl p-2 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent">
       <span className={cx('grid size-11 shrink-0 place-items-center rounded-2xl', tint)}><Icon size={20} aria-hidden /></span>

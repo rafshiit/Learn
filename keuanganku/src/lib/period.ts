@@ -13,8 +13,11 @@ export function addDays(day: string, n: number): string {
 export const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 864e5) + 1;
 
+/** Nomor urut bulan (tahun × 12 + bulan) dari YYYY-MM-DD. */
+export const monthIndex = (day: string) => Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7)) - 1;
+
 /** Awal periode untuk bulan ke-`idx` (tahun × 12 + bulan). Gajian tgl 31 jatuh di hari terakhir pada bulan pendek. */
-function startOf(idx: number, payday: number): string {
+export function startOf(idx: number, payday: number): string {
   const y = Math.floor(idx / 12), m = idx % 12;
   const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
   return new Date(Date.UTC(y, m, Math.min(payday, last))).toISOString().slice(0, 10);
@@ -22,13 +25,13 @@ function startOf(idx: number, payday: number): string {
 
 /** Periode yang memuat `day`, digeser `offset` periode. */
 export function periodAt(payday: number, day = todayLocal(), offset = 0): Range {
-  let idx = Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7)) - 1;
+  let idx = monthIndex(day);
   if (day < startOf(idx, payday)) idx--;
   idx += offset;
   return { from: startOf(idx, payday), to: addDays(startOf(idx + 1, payday), -1) };
 }
 
-const fmt = (day: string, o: Intl.DateTimeFormatOptions) => new Date(`${day}T12:00:00+07:00`).toLocaleDateString('id-ID', { timeZone: TZ, ...o });
+export const fmt = (day: string, o: Intl.DateTimeFormatOptions) => new Date(`${day}T12:00:00+07:00`).toLocaleDateString('id-ID', { timeZone: TZ, ...o });
 
 export function rangeLabel({ from, to }: Range): string {
   const wholeMonth = from.endsWith('-01') && periodAt(1, from).to === to;

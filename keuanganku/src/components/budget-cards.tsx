@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarDays, Check, Sparkles, X } from 'lucide-react';
+import { CalendarDaysSolid, Check, Sparkles, X } from '@/components/icons';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { rupiah } from '@/lib/format';
@@ -43,7 +43,7 @@ export function DailyBudgetCard() {
     return (
       <Card>
         <div className="flex items-center gap-4">
-          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-sky-500/15 text-sky-700 dark:text-sky-300"><CalendarDays size={22} aria-hidden /></span>
+          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-sky-500/15 text-sky-700 dark:text-sky-300"><CalendarDaysSolid size={22} aria-hidden /></span>
           <div className="min-w-0">
             <h2 className="font-bold">Atur budget harian</h2>
             <p className="text-[13px] text-muted">{ideal?.perDay ? <>Ideal untukmu: <strong className="text-ink">{rupiah(ideal.perDay)}</strong>/hari</> : 'Batasi belanja sehari-hari.'}</p>

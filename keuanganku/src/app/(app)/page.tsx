@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDownLeft, ArrowUpRight, Eye, EyeOff } from 'lucide-react';
+import { ArrowDownLeftSolid, ArrowUpRightSolid, Eye, EyeOff, type Icon as IconType } from '@/components/icons';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { Avatar, useAddTx } from '@/components/app-shell';
@@ -40,14 +40,14 @@ function greeting() {
 const HIDE_KEY = 'kk_hide_balance';
 const MASK = 'Rp ••••••';
 
-function HeroStat({ label, value, icon: Icon, tone, onClick }: { label: string; value: string; icon: typeof ArrowUpRight; tone: string; onClick: () => void }) {
+function HeroStat({ label, value, icon: Icon, tone, onClick }: { label: string; value: string; icon: IconType; tone: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} title={`Tambah ${label.toLowerCase()}`}
-      className="min-w-0 rounded-2xl bg-black/15 p-3 text-left ring-1 ring-white/25 transition hover:bg-black/25 focus-visible:outline-2 focus-visible:outline-white">
+      className="-m-2 min-w-0 rounded-2xl p-2 text-left transition hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent">
       <span className="flex items-center gap-2 text-xs font-bold">
-        <span className={cx('grid size-5 shrink-0 place-items-center rounded-full bg-white', tone)}><Icon size={13} strokeWidth={3} aria-hidden /></span>{label}
+        <span className={cx('grid size-5 shrink-0 place-items-center rounded-full bg-white', tone)}><Icon size={13} aria-hidden /></span>{label}
       </span>
-      <span className="mt-1.5 block font-display text-sm font-bold tabular min-[380px]:text-base sm:text-[17px]">{value}</span>
+      <span className="mt-1.5 block text-sm font-bold tabular min-[380px]:text-base sm:text-[17px]">{value}</span>
       <span className="sr-only">. Ketuk untuk menambah {label.toLowerCase()}</span>
     </button>
   );
@@ -118,7 +118,14 @@ export default function DashboardPage() {
 
   const money = (n: number) => (hidden ? MASK : rupiah(n));
   const amount = money(view.balance);
-  const bubble = 'mb-4 block w-fit rounded-2xl rounded-tl-md bg-surface px-4 py-2.5 text-[13px] font-semibold shadow-soft';
+  const bubble = 'mb-3 block solid w-fit -rotate-2 rounded-2xl rounded-tl-md border border-line bg-surface px-4 py-2.5 text-[13px] font-semibold shadow-soft lg:mb-4';
+  const notice = view.pending > 0 ? (
+    <Link href="/transaksi?tab=review" className={bubble}>
+      {view.pending} transaksi dari email menunggu konfirmasi. <span className="text-accent">Tinjau →</span>
+    </Link>
+  ) : view.income + view.expense > 0 && (
+    <p className={bubble}>{mascotLine(data, view.net)}</p>
+  );
 
   return (
     <>
@@ -131,26 +138,20 @@ export default function DashboardPage() {
         <Link href="/pengaturan" aria-label="Pengaturan" className="rounded-2xl ring-4 ring-surface shadow-soft lg:hidden"><Avatar className="size-12" /></Link>
       </header>
 
-      {view.pending > 0 ? (
-        <Link href="/transaksi?tab=review" className={bubble}>
-          {view.pending} transaksi dari email menunggu konfirmasi. <span className="text-accent">Tinjau →</span>
-        </Link>
-      ) : view.income + view.expense > 0 && (
-        <p className={bubble}>{mascotLine(data, view.net)}</p>
-      )}
+      <div className="max-lg:hidden">{notice}</div>
 
       <ImportLocal />
 
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_400px] lg:gap-5">
-      <section className="mb-5 space-y-4 rounded-[32px] bg-hero p-6 text-white lg:mb-0 lg:flex lg:flex-col shadow-[0_24px_48px_-24px_#000]">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_400px] lg:gap-x-12 lg:gap-y-6">
+      <section className="mb-5 space-y-4 lg:mb-0 lg:flex lg:flex-col">
         <div>
           <div className="flex items-center justify-between">
-            <h2 className="rounded-full bg-black/15 px-3 py-1.5 text-xs font-bold">Saldo Akhir</h2>
+            <h2 className="text-[13px] font-semibold text-muted">Saldo Akhir</h2>
             <button type="button" onClick={toggleHidden} aria-pressed={hidden} aria-label="Sembunyikan saldo"
-              className="grid size-10 place-items-center rounded-full bg-black/15 hover:bg-black/25 focus-visible:outline-2 focus-visible:outline-white">{hidden ? <EyeOff size={18} /> : <Eye size={18} />}</button>
+              className="grid size-10 place-items-center rounded-full bg-surface-2 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-accent">{hidden ? <EyeOff size={18} /> : <Eye size={18} />}</button>
           </div>
-          <p className={cx('mt-3 font-display font-bold tracking-tight tabular',
-            amount.length > 17 ? 'text-xl sm:text-2xl' : amount.length > 13 ? 'text-2xl sm:text-3xl' : 'text-[27px] sm:text-4xl')}>{amount}</p>
+          <p className={cx('mt-1 font-display font-bold tracking-tight tabular',
+            amount.length > 17 ? 'text-xl sm:text-2xl' : amount.length > 13 ? 'text-2xl sm:text-3xl' : 'text-[32px] max-sm:leading-tight sm:text-4xl')}>{amount}</p>
           <p className="mt-1.5 text-xs font-medium">
             {filter.source === 'all' ? `Saldo awal + semua transaksi s.d. ${fmtDate(`${filter.to}T12:00:00+07:00`)}` : 'Tanpa saldo awal (filter 1 sumber)'}
           </p>
@@ -159,17 +160,18 @@ export default function DashboardPage() {
           )}
         </div>
         <BalanceLine points={view.line} />
-        <div className="grid grid-cols-2 gap-2.5">
-          <HeroStat label="Pemasukan" value={money(view.income)} icon={ArrowDownLeft} tone="text-emerald-700" onClick={() => addTx('income')} />
-          <HeroStat label="Pengeluaran" value={money(view.expense)} icon={ArrowUpRight} tone="text-rose-600" onClick={() => addTx('expense')} />
+        <div className="grid grid-cols-2 gap-6">
+          <HeroStat label="Pemasukan" value={money(view.income)} icon={ArrowDownLeftSolid} tone="text-emerald-700" onClick={() => addTx('income')} />
+          <HeroStat label="Pengeluaran" value={money(view.expense)} icon={ArrowUpRightSolid} tone="text-rose-600" onClick={() => addTx('expense')} />
         </div>
         <p className="flex items-baseline justify-between gap-3 text-xs font-bold">
-          Selisih periode ini <span className="font-display text-[15px] tabular">{hidden ? MASK : `${view.net < 0 ? '−' : '+'} ${rupiah(Math.abs(view.net))}`}</span>
+          Selisih periode ini <span className="text-[15px] tabular">{hidden ? MASK : `${view.net < 0 ? '−' : '+'} ${rupiah(Math.abs(view.net))}`}</span>
         </p>
       </section>
+      <div className="lg:hidden">{notice}</div>
 
-      <div className="space-y-5 lg:contents lg:space-y-0">
-        <div className="space-y-5">
+      <div className="space-y-3 lg:contents lg:space-y-0">
+        <div className="space-y-3 lg:space-y-5">
           <DailyBudgetCard />
           <MonthlyBudgetCard />
           <FilterBar />
@@ -180,7 +182,8 @@ export default function DashboardPage() {
             : <Empty title="Belum ada transaksi di periode ini">Ketuk tombol + untuk mencatat, atau sinkronkan email di Pengaturan.</Empty>}
         </Card>
 
-        <Card title="Pengeluaran terbesar" action={<Link href="/statistik" className="shrink-0 text-[13px] font-bold text-accent">Detail</Link>}>
+        {/* Di ponsel pertanyaan ini dijawab layar Statistik. */}
+        <Card className="max-lg:hidden" title="Pengeluaran terbesar" action={<Link href="/statistik" className="shrink-0 text-[13px] font-bold text-accent">Detail</Link>}>
           {view.slices.length ? <CategoryBars slices={view.slices.slice(0, 4)} total={view.expense} /> : <Empty title="Belum ada pengeluaran" />}
         </Card>
 
@@ -196,7 +199,7 @@ export default function DashboardPage() {
                       <p className="truncate text-[15px] font-semibold">{t.description || t.merchant || '(tanpa deskripsi)'}</p>
                       <p className="truncate text-xs text-muted">{c?.name || 'Tanpa kategori'} · {fmtDate(t.date)} · {sourceLabel(t.source)}</p>
                     </div>
-                    <span className={cx('shrink-0 font-display text-[15px] font-bold tabular', t.type === 'income' && 'text-pos')}>
+                    <span className={cx('shrink-0 text-[15px] font-bold tabular', t.type === 'income' && 'text-pos')}>
                       {t.type === 'income' ? '+' : '−'} {rupiah(t.amount)}
                     </span>
                   </li>

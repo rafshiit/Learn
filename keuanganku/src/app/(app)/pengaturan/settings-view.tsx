@@ -1,6 +1,6 @@
 'use client';
 
-import { Bot, CheckCircle2, ExternalLink, Filter, Mail, OctagonAlert, Plus, RefreshCw, Sheet, Unplug, AlertTriangle } from 'lucide-react';
+import { Bot, CheckCircle2, ExternalLink, Filter, Mail, OctagonAlert, Plus, RefreshCw, Sheet, Unplug, AlertTriangle } from '@/components/icons';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ConnectGoogle, ImportLocal } from '@/components/connect';
@@ -34,13 +34,13 @@ export function SettingsView() {
     <>
       <PageHeader title="Pengaturan & Integrasi" subtitle="Budget, koneksi Google, dan data." />
       <ImportLocal />
-      <div key={mode} className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0">
-        <div className="space-y-5">
+      <div key={mode} className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-12 lg:gap-y-6 lg:space-y-0">
+        <div className="space-y-3 lg:space-y-5">
           <ProfileBudget />
           <DailyBudget />
         </div>
-        <div className="space-y-5">
-        <div id="google" className="scroll-mt-4 space-y-5">
+        <div className="space-y-3 lg:space-y-5">
+        <div id="google" className="scroll-mt-4 space-y-3 lg:space-y-5">
           {mode === 'cloud' ? <><GmailAccounts /><AiParser /><EmailRules /></> : <ConnectGoogle />}
         </div>
         <DataTools />
@@ -117,7 +117,7 @@ function GmailAccounts() {
 
       <ul className="space-y-3">
         {accounts.map((a, i) => (
-          <li key={a.id} className="rounded-2xl bg-surface-2 p-4">
+          <li key={a.id} className="border-b border-line pb-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-xs font-medium uppercase tracking-wide text-muted">Akun Google {i + 1}</p>
@@ -129,7 +129,7 @@ function GmailAccounts() {
             {a.lastError && <p className="mt-2 rounded-xl bg-surface px-3 py-2 text-xs text-muted">{a.lastError}</p>}
             <div className="mt-3 flex flex-wrap gap-2">
               {a.status === 'expired' ? (
-                <a href={`/api/gmail/connect?reconnect=${a.id}`} className="inline-flex h-9 items-center gap-2 rounded-xl bg-brand px-3 text-[13px] font-bold text-white hover:brightness-110"><RefreshCw size={14} /> Hubungkan ulang</a>
+                <a href={`/api/gmail/connect?reconnect=${a.id}`} className="inline-flex h-9 items-center gap-2 rounded-xl bg-primary px-3 text-[13px] font-bold text-on-primary hover:opacity-90"><RefreshCw size={14} /> Hubungkan ulang</a>
               ) : (
                 <Button size="sm" onClick={() => sync(a)} loading={busy === 'sync' + a.id}>{busy !== 'sync' + a.id && <RefreshCw size={14} />} Sync Sekarang</Button>
               )}

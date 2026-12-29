@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import { randomId } from '@/lib/crypto';
 import { addTransactions, getDb, handle, readJson } from '@/lib/repo';
-import { TxInput } from '@/lib/schemas';
+import { TxCreate } from '@/lib/schemas';
 import type { Transaction } from '@/lib/types';
 
 /** Tambah transaksi manual (langsung disetujui). */
 export function POST(req: Request) {
   return handle(async () => {
-    const input = TxInput.parse(await readJson(req));
+    const input = TxCreate.parse(await readJson(req));
     const { db } = await getDb();
     const tx: Transaction = {
       id: randomId(),
@@ -20,7 +20,7 @@ export function POST(req: Request) {
       source: 'manual',
       sourceEmail: '',
       status: 'approved',
-      messageId: '',
+      messageId: input.billRef || '',
       subject: '',
       parser: 'manual',
       createdAt: new Date().toISOString(),

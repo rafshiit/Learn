@@ -55,6 +55,8 @@ export const DEFAULT_SETTINGS: Settings = {
   dailyBudget: 0,
   payday: 1,
   fixedCategoryIds: null,
+  goals: [],
+  bills: [],
 };
 
 export const DEFAULT_AI_MODEL: Record<'gemini' | 'openai', string> = {

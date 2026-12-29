@@ -1,12 +1,12 @@
 'use client';
 
-import { Bot, Check, Inbox, Pencil, RefreshCw, Search, Trash2, X } from 'lucide-react';
+import { Bot, Check, Inbox, Pencil, RefreshCw, Search, Trash2, X } from '@/components/icons';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { useApp } from '@/components/data';
 import { FilterBar } from '@/components/filter-bar';
 import { TxForm } from '@/components/tx-form';
-import { Button, Card, cx, Empty, IconTile, Input, PageHeader, Segmented, Select, StatusPill } from '@/components/ui';
+import { Button, Card, cx, Empty, IconTile, Input, MainNumber, PageHeader, Segmented, Select, StatusPill } from '@/components/ui';
 import { filterTx, fmtDate, fmtDateTime, localDay, rupiah, todayLocal } from '@/lib/format';
 import type { Transaction, TxType } from '@/lib/types';
 
@@ -29,7 +29,7 @@ export function TransactionsView() {
     <>
       <PageHeader title="Transaksi" subtitle="Semua catatan keuangan, termasuk yang terdeteksi otomatis dari email." />
 
-      <div className="mb-5 lg:max-w-md">
+      <div className="mb-3 lg:mb-5 lg:max-w-md">
         <Segmented value={tab} onChange={v => router.replace(v === 'review' ? '/transaksi?tab=review' : '/transaksi')}
           options={[
             { value: 'all', label: 'Semua Transaksi' },
@@ -93,8 +93,8 @@ function AllTab({ onEdit }: { onEdit: (t: Transaction) => void }) {
   }
 
   return (
-    <div className="space-y-4 lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-5 lg:space-y-0">
-      <div className="space-y-4 lg:sticky lg:top-8">
+    <div className="space-y-3 lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-x-12 lg:gap-y-6 lg:space-y-0">
+      <div className="flex flex-col gap-3 lg:sticky lg:top-8 lg:gap-4">
       <Card className="space-y-2">
         <div className="relative">
           <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
@@ -111,25 +111,28 @@ function AllTab({ onEdit }: { onEdit: (t: Transaction) => void }) {
         </div>
         <Select className="max-lg:pl-3" aria-label="Kategori" value={cat} onChange={e => setCat(e.target.value)}>
           <option value="all">Semua kategori</option>
-          {data?.categories.map(c => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
+          {data?.categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </Select>
       </Card>
 
+      <div className="max-lg:order-first">
+      <MainNumber label="Selisih" value={`${totals.income < totals.expense ? '−' : '+'} ${rupiah(Math.abs(totals.income - totals.expense))}`} />
       <div className="grid grid-cols-2 gap-3">
         <Total label="Pemasukan" value={totals.income} dot="bg-income" className="text-pos" />
         <Total label="Pengeluaran" value={totals.expense} dot="bg-expense" className="text-critical" />
       </div>
+      </div>
       <p className="px-1 text-[13px] text-muted">{rows.length} transaksi</p>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-3 lg:space-y-4">
       {rows.length === 0 ? <Card><Empty icon={<Inbox size={28} />} title="Tidak ada transaksi yang cocok" /></Card> : days.map(([day, txs]) => {
         const net = txs.reduce((s, t) => s + (t.type === 'income' ? t.amount : -t.amount), 0);
         return (
           <Card key={day}>
             <div className="mb-4 flex items-baseline justify-between gap-3 text-[13px] font-bold text-muted">
               <h2>{dayLabel(day)}</h2>
-              <span className="font-display text-sm tabular">{net < 0 ? '−' : '+'} {rupiah(Math.abs(net))}</span>
+              <span className="text-sm tabular">{net < 0 ? '−' : '+'} {rupiah(Math.abs(net))}</span>
             </div>
             <ul className="space-y-4">
               {txs.map(t => {
@@ -144,7 +147,7 @@ function AllTab({ onEdit }: { onEdit: (t: Transaction) => void }) {
                       <p className="truncate text-xs text-muted">{fmtDateTime(t.date)} · {sourceLabel(t.source)}</p>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">
-                      <span className={cx('font-display text-[15px] font-bold leading-6 tabular', t.type === 'income' && 'text-pos')}>
+                      <span className={cx('text-[15px] font-bold leading-6 tabular', t.type === 'income' && 'text-pos')}>
                         {t.type === 'income' ? '+' : '−'} {rupiah(t.amount)}
                       </span>
                       <div className="-mr-2 flex">
@@ -173,9 +176,9 @@ function dayLabel(day: string) {
 
 function Total({ label, value, dot, className }: { label: string; value: number; dot: string; className: string }) {
   return (
-    <div className="min-w-0 rounded-3xl bg-surface p-4 shadow-soft">
+    <div className="min-w-0 py-1">
       <p className="flex items-center gap-2 text-xs font-semibold text-muted"><span className={cx('size-2 rounded-full', dot)} aria-hidden />{label}</p>
-      <p className={cx('mt-1 font-display text-[15px] font-bold tabular sm:text-[17px]', className)}>{rupiah(value)}</p>
+      <p className={cx('mt-1 text-[15px] font-bold tabular sm:text-[17px]', className)}>{rupiah(value)}</p>
     </div>
   );
 }
@@ -270,7 +273,7 @@ function ReviewTab({ onEdit }: { onEdit: (t: Transaction) => void }) {
               const cats = (data?.categories || []).filter(c => c.type === t.type);
               const c = catById.get(t.categoryId);
               return (
-                <li key={t.id} className={cx('rounded-2xl border p-3 transition', selected.has(t.id) ? 'border-accent/50 bg-accent-soft/40' : 'border-line')}>
+                <li key={t.id} className={cx('-mx-2 rounded-2xl p-2 transition', selected.has(t.id) && 'bg-accent-soft/60')}>
                   <div className="flex gap-3">
                     <input type="checkbox" aria-label="Pilih" className="mt-1 size-4 shrink-0 accent-[var(--accent)]" checked={selected.has(t.id)} onChange={() => toggle(t.id)} />
                     <div className="min-w-0 flex-1 space-y-3">
@@ -301,7 +304,7 @@ function ReviewTab({ onEdit }: { onEdit: (t: Transaction) => void }) {
                         <Select aria-label="Kategori" value={c ? t.categoryId : ''} className="h-10! min-w-0 max-w-full w-auto"
                           onChange={e => void patch(t, { categoryId: e.target.value })}>
                           {!c && <option value="">Pilih kategori…</option>}
-                          {cats.map(x => <option key={x.id} value={x.id}>{x.icon} {x.name}</option>)}
+                          {cats.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
                         </Select>
                         <div className="-ml-7 flex w-[calc(100%+1.75rem)] gap-1.5 *:flex-1 *:px-2 lg:ml-auto lg:w-auto lg:*:flex-none lg:*:px-3">
                           <Button size="sm" variant="ghost" onClick={() => onEdit(t)}><Pencil size={14} /> Edit</Button>

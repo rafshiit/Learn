@@ -1,6 +1,6 @@
 'use client';
 
-import { CloudUpload, MailCheck, ShieldCheck, Smartphone } from 'lucide-react';
+import { CloudUploadSolid, MailCheck, ShieldCheck, Smartphone } from '@/components/icons';
 import { useEffect, useState } from 'react';
 import { LOCAL_KEY, localLeftover } from '@/lib/local-store';
 import { useApp } from './data';
@@ -65,9 +65,9 @@ export function ImportLocal() {
   }
 
   return (
-    <Card className="mb-5">
+    <Card className="mb-3 lg:mb-5">
       <div className="flex items-center gap-4">
-        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent"><CloudUpload size={22} aria-hidden /></span>
+        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent"><CloudUploadSolid size={22} aria-hidden /></span>
         <div className="min-w-0">
           <h2 className="font-bold">Pindahkan data dari perangkat ini</h2>
           <p className="text-[13px] text-muted">{left.transactions} transaksi dicatat sebelum terhubung. Data di Google Sheet tidak ditimpa.</p>

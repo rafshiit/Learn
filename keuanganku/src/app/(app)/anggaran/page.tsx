@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, CheckCircle2, OctagonAlert } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, OctagonAlert } from '@/components/icons';
 import { useMemo, useRef, useState } from 'react';
 import { useApp } from '@/components/data';
 import { PeriodStepper } from '@/components/filter-bar';
@@ -46,16 +46,16 @@ export default function AnggaranPage() {
   return (
     <>
       <PageHeader title="Anggaran" subtitle="Batas pengeluaran bulanan per kategori. Ketik nominal lalu tekan Enter untuk menyimpan; isi 0 untuk menghapus." />
-      <div className="lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-5">
-      <div className="lg:sticky lg:top-8">
-      <div className="mb-4"><PeriodStepper range={picked || periodAt(payday)} onChange={setPicked} /></div>
+      <div className="lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-x-12 lg:gap-y-6">
+      <div className="lg:sticky lg:top-8 max-lg:flex max-lg:flex-col-reverse">
+      <div className="mb-3 lg:mb-4"><PeriodStepper range={picked || periodAt(payday)} onChange={setPicked} /></div>
 
-      <Card className="mb-5">
+      <Card className="mb-3 lg:mb-5">
         <div className="flex items-center gap-5">
           <Ring used={used} warnAt={WARN_AT} />
           <div className="min-w-0 space-y-1">
             <p className="text-[13px] font-semibold text-muted">Sisa anggaran</p>
-            <p className={cx('font-display text-xl font-bold tabular', totalBudget - totalSpent < 0 && 'text-critical')}>{rupiah(totalBudget - totalSpent)}</p>
+            <p className={cx('font-display text-[26px] font-bold max-lg:leading-tight tabular lg:text-xl', totalBudget - totalSpent < 0 && 'text-critical')}>{rupiah(totalBudget - totalSpent)}</p>
             <p className="text-xs text-muted tabular">Terpakai {rupiah(totalSpent)} dari {rupiah(totalBudget)} (kategori beranggaran)</p>
           </div>
         </div>

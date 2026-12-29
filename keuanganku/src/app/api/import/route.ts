@@ -43,6 +43,10 @@ export function POST(req: Request) {
     if (input.settings.fixedCategoryIds && !settings.fixedCategoryIds) {
       patch.fixedCategoryIds = input.settings.fixedCategoryIds.flatMap(id => catId.get(id) || []);
     }
+    if (!settings.goals.length && input.settings.goals?.length) patch.goals = input.settings.goals;
+    if (!settings.bills.length && input.settings.bills?.length) {
+      patch.bills = input.settings.bills.map(b => ({ ...b, categoryId: catId.get(b.categoryId) || '' }));
+    }
     await saveSettings(db, patch);
     return NextResponse.json({ transactions: added.length });
   });

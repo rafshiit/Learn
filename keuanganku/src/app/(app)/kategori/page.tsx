@@ -1,9 +1,10 @@
 'use client';
 
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2, Glyph, glyphName } from '@/components/icons';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useApp } from '@/components/data';
-import { Button, Card, CategoryBadge, cx, Field, IconTile, Input, Modal, PageHeader, Segmented, Textarea } from '@/components/ui';
+import { Button, Card, CategoryBadge, cx, Field, IconTile, Input, Modal, PageHeader, Segmented, Textarea, ThumbBar, ThumbSpacer } from '@/components/ui';
 import { PALETTE } from '@/lib/defaults';
 import type { Category, TxType } from '@/lib/types';
 
@@ -33,9 +34,9 @@ export default function KategoriPage() {
     <>
       <PageHeader title="Manajemen Kategori"
         subtitle="Kata kunci dipakai untuk menandai kategori otomatis saat transaksi terdeteksi dari email."
-        actions={<Button onClick={() => { setEditing(null); setOpen(true); }}><Plus size={16} /> Kategori baru</Button>} />
+        actions={<Button className="max-lg:hidden" onClick={() => { setEditing(null); setOpen(true); }}><Plus size={16} /> Kategori baru</Button>} />
 
-      <div className="mb-5 lg:max-w-md">
+      <div className="mb-3 lg:mb-5 lg:max-w-md">
         <Segmented value={type} onChange={setType} options={[
           { value: 'expense', label: `Pengeluaran (${data.categories.filter(c => c.type === 'expense').length})` },
           { value: 'income', label: `Pemasukan (${data.categories.filter(c => c.type === 'income').length})` },
@@ -44,12 +45,14 @@ export default function KategoriPage() {
 
       <div className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 xl:grid-cols-3">
         {cats.map(c => (
-          <Card key={c.id} className="flex flex-col gap-3">
+          <Card key={c.id} className="flex flex-col gap-3 border-b border-line pb-4!">
             <div className="flex items-start gap-3">
               <IconTile icon={c.icon} color={c.color} />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-bold">{c.name}</p>
-                <p className="text-xs text-muted">{used(c.id)} transaksi</p>
+                <Link href={`/kategori/${c.id}`} className="block rounded-lg focus-visible:outline-2 focus-visible:outline-accent">
+                  <span className="block truncate font-bold">{c.name}</span>
+                  <span className="block text-xs text-muted">{used(c.id)} transaksi</span>
+                </Link>
               </div>
               <div className="flex gap-1">
                 <button onClick={() => { setEditing(c); setOpen(true); }} aria-label={`Edit ${c.name}`} className="rounded-xl p-2.5 text-muted hover:bg-surface-2 hover:text-ink"><Pencil size={16} /></button>
@@ -64,6 +67,9 @@ export default function KategoriPage() {
           </Card>
         ))}
       </div>
+
+      <ThumbSpacer />
+      <ThumbBar className="lg:hidden"><Button className="w-full" onClick={() => { setEditing(null); setOpen(true); }}><Plus size={16} /> Kategori baru</Button></ThumbBar>
 
       <CategoryForm open={open} onClose={() => setOpen(false)} category={editing} defaultType={type}
         nextColor={PALETTE[cats.length % PALETTE.length]} />
@@ -117,12 +123,12 @@ function CategoryForm({ open, onClose, category, defaultType, nextColor }:
         <Field label="Nama kategori" htmlFor="cat-name">
           <Input id="cat-name" value={name} onChange={e => setName(e.target.value)} maxLength={40} required autoFocus />
         </Field>
-        <Field label="Ikon" htmlFor="cat-icon" hint="Pilih atau ketik emoji sendiri.">
+        <Field label="Ikon" hint="Pilih salah satu.">
           <div className="flex flex-wrap items-center gap-1.5">
-            <Input id="cat-icon" value={icon} onChange={e => setIcon(e.target.value)} maxLength={8} className="w-16 text-center text-lg" />
+            <span className="grid h-12 w-16 place-items-center rounded-2xl border border-line bg-surface"><Glyph emoji={icon} /></span>
             {ICONS.map(i => (
-              <button key={i} type="button" onClick={() => setIcon(i)} aria-label={`Ikon ${i}`}
-                className={cx('grid size-10 place-items-center rounded-xl border text-lg', icon === i ? 'border-accent bg-accent-soft' : 'border-transparent hover:bg-surface-2')}>{i}</button>
+              <button key={i} type="button" onClick={() => setIcon(i)} aria-label={`Ikon ${glyphName(i)}`} aria-pressed={icon === i}
+                className={cx('grid size-10 place-items-center rounded-xl border text-lg', icon === i ? 'border-accent bg-accent-soft' : 'border-transparent hover:bg-surface-2')}><Glyph emoji={i} /></button>
             ))}
           </div>
         </Field>

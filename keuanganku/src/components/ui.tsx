@@ -1,15 +1,16 @@
 'use client';
 
-import { X } from 'lucide-react';
+import { X, Glyph } from '@/components/icons';
 import { useEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
 // ---------------------------------------------------------------- Card & layout
 
-export function Card({ children, className, title, action }: { children: ReactNode; className?: string; title?: ReactNode; action?: ReactNode }) {
+/** Bagian halaman tanpa kotak. `raised` = satu-satunya card di layar itu. */
+export function Card({ children, className, title, action, raised }: { children: ReactNode; className?: string; title?: ReactNode; action?: ReactNode; raised?: boolean }) {
   return (
-    <section className={cx('rounded-[28px] bg-surface p-5 shadow-soft', className)}>
+    <section className={cx(raised ? 'solid rounded-[28px] border border-line bg-surface p-5 shadow-soft' : 'py-3', className)}>
       {(title || action) && (
         <div className="mb-4 flex items-center justify-between gap-3">
           {title && <h2 className="min-w-0 font-display text-[17px] font-bold leading-snug [&_svg]:shrink-0">{title}</h2>}
@@ -23,7 +24,7 @@ export function Card({ children, className, title, action }: { children: ReactNo
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-3 flex flex-wrap items-end justify-between gap-x-3 lg:mb-5 lg:gap-y-3">
       <div>
         <h1 className="font-display text-2xl font-bold tracking-tight">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
@@ -33,12 +34,33 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   );
 }
 
+/** Jawaban utama layar di ponsel, langsung di bawah judul. Di desktop angkanya sudah terlihat di kolom samping. */
+export function MainNumber({ label, value, note }: { label: ReactNode; value: string; note?: ReactNode }) {
+  return (
+    <div className="mb-3 lg:hidden">
+      <p className="text-[13px] font-semibold text-muted">{label}</p>
+      <p className={cx('font-display font-bold leading-tight tracking-tight tabular', value.length > 16 ? 'text-2xl' : 'text-[32px]')}>{value}</p>
+      {note && <p className="text-[13px] text-muted tabular">{note}</p>}
+    </div>
+  );
+}
+
+/** Ruang di akhir halaman supaya isi terakhir tidak tertutup ThumbBar. */
+export const ThumbSpacer = () => <div className="h-14 lg:hidden" aria-hidden />;
+
+/** Ponsel: tombol utama menempel di atas tab bar (area jempol); di desktop tetap di tempatnya. */
+export function ThumbBar({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={cx('max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[92px] max-lg:z-20 max-lg:mx-auto max-lg:max-w-[448px] max-lg:px-4', className)}>{children}</div>
+  );
+}
+
 export function Empty({ icon, title, children }: { icon?: ReactNode; title: string; children?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 py-10 text-center">
       {icon && <div className="text-muted">{icon}</div>}
-      <p className="font-medium">{title}</p>
-      {children && <div className="max-w-sm text-sm text-muted">{children}</div>}
+      <p className="text-body font-semibold">{title}</p>
+      {children && <div className="max-w-sm text-sub text-muted">{children}</div>}
     </div>
   );
 }
@@ -51,7 +73,7 @@ export function Spinner({ className }: { className?: string }) {
 
 type BtnVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 const btn: Record<BtnVariant, string> = {
-  primary: 'bg-brand text-white shadow-soft hover:brightness-110',
+  primary: 'bg-primary text-on-primary shadow-soft ring-1 ring-inset ring-white/20 hover:opacity-90',
   secondary: 'border border-line bg-surface hover:bg-surface-2',
   ghost: 'hover:bg-surface-2',
   danger: 'border border-critical/40 text-critical hover:bg-critical/10',
@@ -64,9 +86,9 @@ export function Button({ variant = 'primary', size = 'md', loading, className, c
       {...rest}
       disabled={disabled || loading}
       className={cx(
-        'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-bold transition active:scale-[0.97] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-60',
+        'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-semibold transition active:scale-[0.97] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-60',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
-        size === 'sm' ? 'h-9 rounded-xl px-3 text-[13px]' : 'h-12 rounded-2xl px-5 text-sm',
+        size === 'sm' ? 'h-9 rounded-xl px-3 text-sub' : 'h-12 rounded-2xl px-5 text-body',
         btn[variant], className)}>
       {loading && <Spinner />}
       {children}
@@ -75,13 +97,24 @@ export function Button({ variant = 'primary', size = 'md', loading, className, c
 }
 
 // 16px di layar sentuh: Safari iPhone memperbesar halaman saat kolom berhuruf < 16px disentuh.
-const field = 'rounded-2xl border border-line bg-surface px-4 text-base lg:pointer-fine:text-sm text-ink placeholder:text-muted/70 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20';
+const field = 'rounded-2xl border border-line bg-surface px-4 text-body lg:pointer-fine:text-sub text-ink placeholder:text-muted/70 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20';
 
 // Lebar default penuh, kecuali className sudah menentukan lebar sendiri (w-auto, w-16, dst.)
 const width = (c?: string) => (/(^|\s)(w-|size-)/.test(c || '') ? '' : 'w-full');
 
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...rest} className={cx(field, width(className), 'h-12', className)} />;
+}
+
+/** Kolom nominal rupiah; 0 tampil kosong. */
+export function Money({ id, value, onChange, ...rest }: { id: string; value: number; onChange: (n: number) => void; placeholder?: string; required?: boolean; autoFocus?: boolean }) {
+  return (
+    <div className="relative">
+      <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sub text-muted">Rp</span>
+      <Input {...rest} id={id} inputMode="numeric" autoComplete="off" value={value ? value.toLocaleString('id-ID') : ''}
+        onChange={e => onChange(Math.min(Number(e.target.value.replace(/[^\d]/g, '') || 0), 1e13))} className="pl-11 font-semibold tabular" />
+    </div>
+  );
 }
 
 export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
@@ -95,20 +128,20 @@ export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLText
 export function Field({ label, hint, children, htmlFor }: { label: string; hint?: ReactNode; children: ReactNode; htmlFor?: string }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={htmlFor} className="block text-[13px] font-bold">{label}</label>
+      <label htmlFor={htmlFor} className="block text-sub font-semibold">{label}</label>
       {children}
-      {hint && <p className="text-xs text-muted">{hint}</p>}
+      {hint && <p className="text-sub text-muted">{hint}</p>}
     </div>
   );
 }
 
 export function Segmented<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[] }) {
   return (
-    <div className="flex rounded-2xl bg-surface p-1 shadow-soft" role="tablist">
+    <div className="flex rounded-2xl bg-surface-2 p-1" role="tablist">
       {options.map(o => (
         <button key={o.value} type="button" role="tab" aria-selected={value === o.value} onClick={() => onChange(o.value)}
-          className={cx('flex flex-1 items-center justify-center rounded-xl px-3 py-2 text-[13px] font-bold transition',
-            value === o.value ? 'bg-brand text-white' : 'text-muted hover:text-ink')}>
+          className={cx('flex flex-1 items-center justify-center rounded-xl px-3 py-2 text-sub font-semibold transition',
+            value === o.value ? 'bg-active text-on-active' : 'text-muted hover:text-ink')}>
           {o.label}
         </button>
       ))}
@@ -124,7 +157,7 @@ export function CategoryBadge({ name, icon, color }: { name: string; icon?: stri
     <span className="inline-flex max-w-full items-center gap-1.5 truncate rounded-full border px-2 py-0.5 text-xs font-medium text-ink"
       style={{ borderColor: `${c}66`, background: `${c}1a` }}>
       <span className="size-2 shrink-0 rounded-full" style={{ background: c }} aria-hidden />
-      {icon && <span aria-hidden>{icon}</span>}
+      {icon && <Glyph emoji={icon} size={14} className="shrink-0" />}
       <span className="truncate">{name}</span>
     </span>
   );
@@ -158,7 +191,7 @@ export function Modal({ open, onClose, title, children, footer, wide }:
       {open && (
         <div className="flex max-h-[88vh] flex-col">
           <div className="flex items-center justify-between px-5 pb-2 pt-5">
-            <h3 className="font-display text-lg font-bold">{title}</h3>
+            <h3 className="text-title font-semibold">{title}</h3>
             <button onClick={onClose} className="grid size-10 place-items-center rounded-2xl bg-surface-2 text-muted hover:text-ink" aria-label="Tutup"><X size={18} /></button>
           </div>
           <div className="overflow-y-auto px-5 py-4">{children}</div>
@@ -179,7 +212,7 @@ export function Ring({ used, warnAt = 0.8 }: { used: number; warnAt?: number }) 
         {used > 0 && <circle cx="46" cy="46" r="39" fill="none" strokeWidth="10" strokeLinecap="round" pathLength={100}
           strokeDasharray={`${Math.min(used, 1) * 100} 100`} stroke={used > 1 ? 'var(--critical)' : used >= warnAt ? 'var(--warning)' : 'var(--series-income)'} />}
       </svg>
-      <span className="absolute inset-0 grid place-items-center font-display text-base font-bold tabular">{Math.round(used * 100)}%</span>
+      <span className="absolute inset-0 grid place-items-center text-base font-bold tabular">{Math.round(used * 100)}%</span>
     </div>
   );
 }
@@ -188,8 +221,8 @@ export function Ring({ used, warnAt = 0.8 }: { used: number; warnAt?: number }) 
 
 export function IconTile({ icon, color = '#8b929e', className }: { icon?: string; color?: string; className?: string }) {
   return (
-    <span aria-hidden className={cx('grid size-11 shrink-0 place-items-center rounded-2xl text-xl', className)}
-      style={{ background: `${color}1f`, boxShadow: `inset 0 0 0 1px ${color}33` }}>{icon || '❔'}</span>
+    <span aria-hidden className={cx('grid size-11 shrink-0 place-items-center rounded-2xl text-title', className)}
+      style={{ background: `${color}1f`, boxShadow: `inset 0 0 0 1px ${color}33`, color: `color-mix(in oklab, ${color} 60%, var(--text))` }}><Glyph emoji={icon} /></span>
   );
 }
 

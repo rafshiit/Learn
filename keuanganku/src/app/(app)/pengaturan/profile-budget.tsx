@@ -1,25 +1,13 @@
 'use client';
 
-import { Sparkles, UserRound } from 'lucide-react';
+import { Sparkles, UserRound, Glyph } from '@/components/icons';
 import { useState } from 'react';
 import { useIdealDaily, useSaveDaily } from '@/components/budget-cards';
 import { useApp } from '@/components/data';
-import { Button, Card, Field, Input, Select } from '@/components/ui';
+import { Button, Card, Field, Input, Money, Select } from '@/components/ui';
 import { rupiah } from '@/lib/format';
 import { fixedCategories } from '@/lib/insight';
 import { periodAt, rangeLabel } from '@/lib/period';
-
-const digits = (s: string) => Number(s.replace(/[^\d]/g, '') || 0);
-const show = (n: number) => (n ? n.toLocaleString('id-ID') : '');
-
-function Money({ id, value, onChange, placeholder }: { id: string; value: number; onChange: (n: number) => void; placeholder: string }) {
-  return (
-    <div className="relative">
-      <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-muted">Rp</span>
-      <Input id={id} inputMode="numeric" value={show(value)} placeholder={placeholder} onChange={e => onChange(Math.min(digits(e.target.value), 1e13))} className="pl-11 font-semibold tabular" />
-    </div>
-  );
-}
 
 export function ProfileBudget() {
   const { data, api, reload, toast, resetFilter } = useApp();
@@ -102,7 +90,7 @@ export function DailyBudget() {
                 <label key={c.id} className="cursor-pointer rounded-full bg-surface-2 px-3 py-2 text-[13px] font-semibold text-muted transition has-checked:bg-accent-soft has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-accent">
                   <input type="checkbox" className="sr-only" checked={fixed.has(c.id)}
                     onChange={() => setFixed(f => { const n = new Set(f); if (!n.delete(c.id)) n.add(c.id); return n; })} />
-                  <span aria-hidden>{c.icon}</span> {c.name}
+                  <Glyph emoji={c.icon} size={16} className="-mt-0.5 inline" /> {c.name}
                 </label>
               ))}
             </div>

@@ -3,7 +3,7 @@ import type { AppData } from '@/components/data';
 import { DEFAULT_CATEGORIES, DEFAULT_SETTINGS } from './defaults';
 import { LOCAL_KEY } from './local-store';
 import { sampleTransactions } from './sample';
-import { BackupInput, BudgetInput, BulkInput, CategoryInput, SettingsInput, TxInput, TxPatch } from './schemas';
+import { BackupInput, BudgetInput, BulkInput, CategoryInput, SettingsInput, TxCreate, TxPatch } from './schemas';
 import type { Budget, Category, Settings, Transaction } from './types';
 
 /**
@@ -56,11 +56,11 @@ function route(method: string, path: string, json: unknown): unknown {
     }
     case 'DELETE data': s.transactions = []; s.budgets = []; save(); return { ok: true };
     case 'POST transactions': {
-      const i = TxInput.parse(json);
+      const { billRef, ...i } = TxCreate.parse(json);
       const now = new Date().toISOString();
       s.transactions.push({
         ...i, id: newId(), date: new Date(i.date).toISOString(), amount: Math.round(i.amount), source: 'manual', sourceEmail: '',
-        status: 'approved', messageId: '', subject: '', parser: 'manual', createdAt: now,
+        status: 'approved', messageId: billRef || '', subject: '', parser: 'manual', createdAt: now,
       });
       save();
       return { ok: true };

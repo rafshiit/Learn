@@ -1,6 +1,6 @@
 'use client';
 
-import { Delete, Trash2 } from 'lucide-react';
+import { Delete, Trash2, Glyph } from '@/components/icons';
 import { useEffect, useRef, useState } from 'react';
 import { localDay, rupiah, todayLocal } from '@/lib/format';
 import type { Transaction, TxType } from '@/lib/types';
@@ -10,7 +10,7 @@ import { Button, cx, Field, Input, Modal, Segmented } from './ui';
 const QUICK = [10_000, 50_000, 100_000, 500_000];
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0'];
 const MAX_DIGITS = 13;
-const keyClass = 'grid h-11 place-items-center rounded-2xl bg-surface-2 font-display text-lg font-bold hover:brightness-95 active:scale-95 focus-visible:outline-2 focus-visible:outline-accent motion-reduce:active:scale-100';
+const keyClass = 'grid h-11 place-items-center rounded-2xl bg-surface-2 text-title font-semibold hover:brightness-95 active:scale-95 focus-visible:outline-2 focus-visible:outline-accent motion-reduce:active:scale-100';
 
 /** Form cepat tambah/edit transaksi. `tx` kosong = tambah manual. */
 export function TxForm({ open, onClose, tx, initialType = 'expense' }: { open: boolean; onClose: () => void; tx?: Transaction | null; initialType?: TxType }) {
@@ -97,28 +97,28 @@ export function TxForm({ open, onClose, tx, initialType = 'expense' }: { open: b
         <div className="text-center">
           <label htmlFor="tx-amount" className="sr-only">Nominal {type === 'expense' ? 'pengeluaran' : 'pemasukan'}</label>
           <div className="flex items-baseline justify-center gap-2 font-display font-bold">
-            <span className="text-xl text-muted">Rp</span>
+            <span className="text-title text-muted">Rp</span>
             <input id="tx-amount" inputMode="none" autoComplete="off" autoFocus placeholder="0" value={formatted} required
               size={Math.max(formatted.length, 1)} onChange={e => change(e.target.value)}
               className={cx('min-w-0 max-w-[300px] rounded-lg bg-transparent text-center placeholder:text-muted/50 focus:outline-none',
-                formatted.length > 11 ? 'text-2xl' : 'text-4xl')} style={{ fieldSizing: 'content' } as React.CSSProperties} />
+                formatted.length > 11 ? 'text-headline' : 'text-display')} style={{ fieldSizing: 'content' } as React.CSSProperties} />
           </div>
         </div>
         <div className="flex justify-center gap-2">
           {QUICK.map(n => (
             <button key={n} type="button" onClick={() => change(String(Number(amount || 0) + n))} aria-label={`Tambah ${rupiah(n)}`}
-              className="rounded-full bg-surface-2 px-3 py-2 text-xs font-bold hover:brightness-95 active:scale-95 focus-visible:outline-2 focus-visible:outline-accent motion-reduce:active:scale-100">+{n / 1000}rb</button>
+              className="rounded-full bg-surface-2 px-3 py-2 text-caption font-semibold hover:brightness-95 active:scale-95 focus-visible:outline-2 focus-visible:outline-accent motion-reduce:active:scale-100">+{n / 1000}rb</button>
           ))}
         </div>
         <fieldset className="min-w-0">
-          <legend className="mb-1 text-[13px] font-bold">Kategori</legend>
+          <legend className="mb-1 text-sub font-semibold">Kategori</legend>
           <div ref={catRow} className="-mx-5 flex snap-x gap-2 overflow-x-auto px-5 py-1 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-5 lg:px-0">
             {cats.map(c => (
               <label key={c.id} title={c.name}
                 className="relative flex w-[78px] shrink-0 lg:w-auto cursor-pointer snap-start flex-col items-center gap-1 rounded-2xl border-2 border-transparent bg-surface-2 px-1 py-2 text-muted transition has-checked:border-accent has-checked:bg-accent-soft has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-accent">
                 <input type="radio" name="tx-cat" className="sr-only" checked={c.id === validCat} onChange={() => setCategoryId(c.id)} />
-                <span className="text-xl" aria-hidden>{c.icon}</span>
-                <span className="line-clamp-2 w-full text-center text-[11px] font-semibold leading-tight">{c.name}</span>
+                <span className="grid h-6 place-items-center"><Glyph emoji={c.icon} /></span>
+                <span className="line-clamp-2 w-full text-center text-caption">{c.name}</span>
               </label>
             ))}
           </div>

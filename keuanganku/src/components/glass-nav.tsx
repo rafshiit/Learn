@@ -1,6 +1,6 @@
 'use client';
 
-import { ChartPie, Home, LayoutGrid, List, Plus } from 'lucide-react';
+import { ChartPie, Home, LayoutGrid, List, Plus, HomeSolid, ListSolid, ChartPieSolid, LayoutGridSolid } from '@/components/icons';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition, type MouseEvent, type PointerEvent } from 'react';
@@ -8,10 +8,10 @@ import { cx } from './ui';
 
 // Kolom ke-3 (indeks 2) milik tombol tambah, jadi gelembung tidak pernah berhenti di sana.
 const TABS = [
-  { slot: 0, href: '/', label: 'Beranda', icon: Home },
-  { slot: 1, href: '/transaksi', label: 'Transaksi', icon: List },
-  { slot: 3, href: '/statistik', label: 'Statistik', icon: ChartPie },
-  { slot: 4, href: null, label: 'Lainnya', icon: LayoutGrid },
+  { slot: 0, href: '/', label: 'Beranda', icon: Home, solid: HomeSolid },
+  { slot: 1, href: '/transaksi', label: 'Transaksi', icon: List, solid: ListSolid },
+  { slot: 3, href: '/statistik', label: 'Statistik', icon: ChartPie, solid: ChartPieSolid },
+  { slot: 4, href: null, label: 'Lainnya', icon: LayoutGrid, solid: LayoutGridSolid },
 ] as const;
 const MORE_SLOT = 4;
 const SLOTS = 5;
@@ -89,9 +89,9 @@ export function GlassNav({ pathname, pending, canAdd, moreOpen, onAdd, onMore }:
   }
 
   const tabClass = (slot: number) => cx(
-    'relative flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[22px] text-[11px] font-bold transition-colors',
+    'relative flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[22px] text-caption transition-colors',
     'focus-visible:outline-2 focus-visible:outline-accent [&_svg]:transition-transform [&_svg]:duration-200',
-    lit === slot ? 'text-accent' : 'text-ink/75', drag && lit === slot && '[&_svg]:-translate-y-0.5 [&_svg]:scale-115');
+    lit === slot ? 'font-semibold text-accent' : 'text-ink/75', drag && lit === slot && '[&_svg]:-translate-y-0.5 [&_svg]:scale-115');
 
   return (
     <nav aria-label="Navigasi utama" className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[448px] px-4 pb-3 lg:hidden">
@@ -101,7 +101,8 @@ export function GlassNav({ pathname, pending, canAdd, moreOpen, onAdd, onMore }:
         <div ref={row} className="relative grid grid-cols-5">
           <div aria-hidden data-dragging={drag ? '' : undefined} className="glass-bubble absolute inset-y-0 left-0 w-1/5 rounded-[24px]"
             style={{ transform: `translateX(${(drag ? drag.pos : settled) * 100}%) scale(${drag ? 1.1 + drag.stretch : 1}, ${drag ? 1.1 - drag.stretch / 2 : 1})` }} />
-          {TABS.map(({ slot, href, label, icon: Icon }) => {
+          {TABS.map(({ slot, href, label, icon, solid }) => {
+            const Icon = lit === slot ? solid : icon;
             const style = { gridColumn: slot + 1, gridRow: 1 };
             if (!href) return (
               <button key={slot} type="button" onClick={onMore} aria-haspopup="dialog" className={tabClass(slot)} style={style}><Icon size={21} aria-hidden />{label}</button>
@@ -111,7 +112,7 @@ export function GlassNav({ pathname, pending, canAdd, moreOpen, onAdd, onMore }:
                 onNavigate={e => { e.preventDefault(); if (slot !== active) go(slot, href); else router.push(href); }}>
                 <Icon size={21} aria-hidden />{label}
                 {slot === 1 && pending > 0 && (
-                  <span className="absolute right-2 top-1 rounded-full bg-critical px-1.5 text-[10px] leading-4 text-white tabular dark:text-black">
+                  <span className="absolute right-2 top-1 rounded-full bg-critical px-1.5 text-caption font-semibold text-white tabular dark:text-black">
                     {pending}<span className="sr-only"> perlu konfirmasi</span>
                   </span>
                 )}

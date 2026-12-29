@@ -150,6 +150,8 @@ export async function getSettingsRaw(db: Db): Promise<Settings & { aiApiKeyEnc: 
     dailyBudget: Math.max(Number(map.dailyBudget) || 0, 0),
     payday: Math.min(Math.max(Math.round(Number(map.payday)) || 1, 1), 31),
     fixedCategoryIds: Array.isArray(map.fixedCategoryIds) ? (map.fixedCategoryIds as string[]) : null,
+    goals: Array.isArray(map.goals) ? (map.goals as Settings['goals']) : [],
+    bills: Array.isArray(map.bills) ? (map.bills as Settings['bills']) : [],
     aiApiKeyEnc: typeof map.aiApiKey === 'string' ? map.aiApiKey : '',
   };
 }

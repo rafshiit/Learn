@@ -1,19 +1,20 @@
 'use client';
 
-import { CalendarDays, Flame, PiggyBank } from 'lucide-react';
+import { CalendarDaysSolid, FlameSolid, CoinsSolid, type Icon as IconType } from '@/components/icons';
 import { useMemo, useState } from 'react';
 import { CashflowChart, CategoryDonut } from '@/components/charts';
 import { useApp } from '@/components/data';
 import { FilterBar } from '@/components/filter-bar';
-import { Card, cx, Empty, PageHeader, Segmented } from '@/components/ui';
+import { Card, cx, Empty, MainNumber, PageHeader, Segmented } from '@/components/ui';
 import { filterTx, localDay, rupiah, todayLocal } from '@/lib/format';
 import { sliceByCategory, sumOf } from '@/lib/insight';
-import { dayName, daysBetween, periodAt, shortStart } from '@/lib/period';
+import { dayName, daysBetween, periodAt, shortStart, rangeLabel } from '@/lib/period';
 import type { TxType } from '@/lib/types';
 
 export default function StatistikPage() {
   const { data, filter, catById } = useApp();
   const [type, setType] = useState<TxType>('expense');
+  const [chart, setChart] = useState<'category' | 'trend'>('category');
 
   const view = useMemo(() => {
     if (!data) return null;
@@ -47,36 +48,41 @@ export default function StatistikPage() {
   return (
     <>
       <PageHeader title="Statistik" subtitle="Ke mana uangmu pergi?" />
-      <div className="space-y-4">
+      <MainNumber label={`${type === 'expense' ? 'Pengeluaran' : 'Pemasukan'} ${rangeLabel(filter)}`} value={rupiah(view.slices[type].reduce((s, x) => s + x.value, 0))} />
+      <div data-hero-tall className="space-y-3 lg:space-y-4">
         <FilterBar />
+        {/* Ponsel: satu chart besar per layar, pilih kategori atau tren. */}
+        <div className="lg:hidden">
+          <Segmented value={chart} onChange={setChart} options={[{ value: 'category', label: 'Per kategori' }, { value: 'trend', label: 'Tren' }]} />
+        </div>
 
-        <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0">
-        <Card className="space-y-5">
+        <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-12 lg:gap-y-6 lg:space-y-0">
+        <Card className={cx('space-y-5 lg:pt-0', chart !== 'category' && 'max-lg:hidden')}>
           <Segmented value={type} onChange={setType} options={[{ value: 'expense', label: 'Pengeluaran' }, { value: 'income', label: 'Pemasukan' }]} />
           {view.slices[type].length ? <CategoryDonut slices={view.slices[type]} /> : <Empty title={`Belum ada ${type === 'expense' ? 'pengeluaran' : 'pemasukan'} di periode ini`} />}
         </Card>
 
-        <div className="space-y-4">
+        <div className="flex flex-col gap-3 lg:gap-4">
         <div className="grid grid-cols-2 gap-3">
-          <Fact icon={CalendarDays} tint="bg-sky-500/15 text-sky-700 dark:text-sky-300" label="Rata-rata harian" value={rupiah(view.average)} />
-          <Fact icon={PiggyBank} tint="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" label="Rasio tabungan"
+          <Fact icon={CalendarDaysSolid} tint="bg-sky-500/15 text-sky-700 dark:text-sky-300" label="Rata-rata harian" value={rupiah(view.average)} />
+          <Fact icon={CoinsSolid} tint="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" label="Rasio tabungan"
             value={view.saving === null ? '–' : `${view.saving}%`} tone={view.saving === null ? '' : view.saving < 0 ? 'text-critical' : 'text-pos'} />
         </div>
 
         {view.top && (
-          <Card>
+          <Card raised>
             <div className="flex items-center gap-4">
-              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-orange-500/15 text-orange-700 dark:text-orange-300"><Flame size={20} aria-hidden /></span>
+              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-orange-500/15 text-orange-700 dark:text-orange-300"><FlameSolid size={20} aria-hidden /></span>
               <div className="min-w-0 flex-1">
                 <p className="text-xs text-muted">Hari paling boros</p>
                 <p className="text-sm font-bold">{dayName(view.top[0])}</p>
               </div>
-              <span className="shrink-0 font-display text-[15px] font-bold text-critical tabular">{rupiah(view.top[1])}</span>
+              <span className="shrink-0 text-[15px] font-bold text-critical tabular">{rupiah(view.top[1])}</span>
             </div>
           </Card>
         )}
 
-        <Card title={data!.settings.payday === 1 ? '6 bulan terakhir' : '6 periode terakhir'}><CashflowChart data={view.history} /></Card>
+        <Card className={chart === 'trend' ? 'max-lg:order-first' : 'max-lg:hidden'} title={data!.settings.payday === 1 ? '6 bulan terakhir' : '6 periode terakhir'}><CashflowChart data={view.history} /></Card>
         </div>
         </div>
       </div>
@@ -84,12 +90,12 @@ export default function StatistikPage() {
   );
 }
 
-function Fact({ icon: Icon, tint, label, value, tone }: { icon: typeof Flame; tint: string; label: string; value: string; tone?: string }) {
+function Fact({ icon: Icon, tint, label, value, tone }: { icon: IconType; tint: string; label: string; value: string; tone?: string }) {
   return (
-    <Card className="min-w-0 p-4!">
+    <Card className="min-w-0">
       <span className={cx('grid size-9 place-items-center rounded-xl', tint)}><Icon size={18} aria-hidden /></span>
       <p className="mt-3 text-xs text-muted">{label}</p>
-      <p className={cx('font-display text-[15px] font-bold tabular sm:text-[17px]', tone)}>{value}</p>
+      <p className={cx('text-[15px] font-bold tabular sm:text-[17px]', tone)}>{value}</p>
     </Card>
   );
 }

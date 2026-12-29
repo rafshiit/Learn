@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from '@/components/icons';
 import { todayLocal } from '@/lib/format';
 import { periodAt, rangeLabel, type Range } from '@/lib/period';
 import { useApp, type GlobalFilter } from './data';
