@@ -4,6 +4,7 @@ import { FileSpreadsheet, FileText } from '@/components/icons';
 import { useMemo, useState } from 'react';
 import { useApp } from '@/components/data';
 import { FilterBar } from '@/components/filter-bar';
+import { heroRupiah } from '@/components/kit';
 import { Card, cx, Empty, MainNumber, PageHeader, Select, ThumbBar, ThumbSpacer } from '@/components/ui';
 import { downloadBlob } from '@/lib/download';
 import { filterTx, localDay, rupiah } from '@/lib/format';
@@ -11,7 +12,7 @@ import { rangeLabel } from '@/lib/period';
 
 const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
-const exportBtn = 'inline-flex h-12 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold disabled:opacity-50';
+const exportBtn = 'inline-flex h-12 items-center justify-center gap-2 rounded-2xl px-4 text-body font-semibold disabled:opacity-50';
 const primary = 'bg-primary text-on-primary hover:opacity-90';
 const secondary = 'solid border border-line max-lg:bg-surface hover:bg-surface-2';
 const xlsxLabel = <><FileSpreadsheet size={16} aria-hidden /> Excel (.xlsx)</>;
@@ -53,7 +54,7 @@ export default function LaporanPage() {
   return (
     <>
       <PageHeader title="Laporan & Export" subtitle="Unduh riwayat transaksi sesuai filter bulan dan akun." />
-      <MainNumber label={`Selisih ${rangeLabel(filter)}`} value={`${total.income < total.expense ? '−' : '+'} ${rupiah(Math.abs(total.income - total.expense))}`} note={`${summary.count} transaksi siap diunduh`} />
+      <MainNumber label={`Selisih ${rangeLabel(filter)}`} value={`${total.income < total.expense ? '−' : '+'} ${heroRupiah(Math.abs(total.income - total.expense))}`} note={`${summary.count} transaksi siap diunduh`} />
 
       <div className="lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-x-12 lg:gap-y-6">
       <Card className="mb-3 space-y-2 lg:sticky lg:top-8 lg:mb-0">
@@ -71,7 +72,7 @@ export default function LaporanPage() {
             <button type="button" onClick={() => exportLocal('csv')} disabled={!summary.count} className={cx(exportBtn, secondary)}>{csvLabel}</button>
           </>}
         </ThumbBar>
-        <p className="pt-1 text-center text-[13px] max-lg:hidden text-muted">{summary.count} transaksi akan diekspor</p>
+        <p className="pt-1 text-center text-sub max-lg:hidden text-muted">{summary.count} transaksi akan diekspor</p>
       </Card>
 
       <Card title="Ringkasan per bulan">
@@ -95,12 +96,12 @@ function MonthRow({ label, count, income, expense }: { label: string; count: num
   return (
     <li className="py-4 first:pt-0 last:pb-0">
       <p className="flex items-baseline justify-between gap-3">
-        <span className="font-bold">{label}</span><span className="text-xs text-muted tabular">{count} transaksi</span>
+        <span className="text-body font-semibold">{label}</span><span className="text-sub text-muted tabular">{count} transaksi</span>
       </p>
-      <dl className="mt-2 space-y-1 text-sm tabular [&>div]:flex [&>div]:justify-between [&_dt]:text-muted">
+      <dl className="mt-2 space-y-1 text-body tabular [&>div]:flex [&>div]:justify-between [&_dt]:text-muted">
         <div><dt>Pemasukan</dt><dd className="font-semibold text-pos">{rupiah(income)}</dd></div>
         <div><dt>Pengeluaran</dt><dd className="font-semibold">{rupiah(expense)}</dd></div>
-        <div><dt>Selisih</dt><dd className={cx('text-[15px] font-bold', net < 0 && 'text-critical')}>{rupiah(net)}</dd></div>
+        <div><dt>Selisih</dt><dd className={cx('font-semibold', net < 0 && 'text-critical')}>{rupiah(net)}</dd></div>
       </dl>
     </li>
   );

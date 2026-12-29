@@ -139,7 +139,7 @@ const SIDE = [
 function Sidebar({ onAdd }: { onAdd: () => void }) {
   const { at, pending, canAdd } = useNav();
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col gap-5 overflow-y-auto border-r border-line bg-surface p-4 lg:flex">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col gap-5 overflow-y-auto [scrollbar-width:none]! border-r border-line bg-surface p-4 lg:flex">
       <Link href="/" className="flex items-center gap-3 px-2 pt-1 text-title font-semibold"><Mascot className="size-10" /> Keuanganku</Link>
       <Button onClick={onAdd} disabled={!canAdd} className="w-full"><Plus size={18} aria-hidden /> Tambah transaksi</Button>
       <nav aria-label="Navigasi utama">

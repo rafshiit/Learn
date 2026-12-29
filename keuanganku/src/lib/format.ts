@@ -3,7 +3,8 @@ import type { Transaction } from './types';
 /** Utilitas bersama browser & server. Semua tanggal dihitung dalam zona waktu Asia/Jakarta. */
 export const TZ = 'Asia/Jakarta';
 
-export const rupiah = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+/** Spasi setelah "Rp" tidak bisa patah, supaya tidak terpisah dari angkanya di akhir baris. */
+export const rupiah = (n: number) => 'Rp\u00a0' + Math.round(n).toLocaleString('id-ID');
 
 export const rupiahShort = (n: number) => {
   const a = Math.abs(n);

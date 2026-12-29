@@ -78,8 +78,8 @@ export function DataTools() {
         </>}>
         {pending && (
           <form id="data-confirm" onSubmit={confirm} className="space-y-4">
-            <p className="text-sm">{pending.warning}</p>
-            {count > 0 && <p className="text-sm text-muted">Backup data sekarang diunduh otomatis lebih dulu.</p>}
+            <p className="text-body">{pending.warning}</p>
+            {count > 0 && <p className="text-sub text-muted">Backup data sekarang diunduh otomatis lebih dulu.</p>}
             <Field label={`Ketik ${pending.word} untuk melanjutkan`} htmlFor="data-word">
               <Input id="data-word" value={typed} autoComplete="off" autoFocus onChange={e => setTyped(e.target.value)} />
             </Field>
@@ -94,7 +94,7 @@ function Item({ icon: Icon, tint, label, note, onClick, danger }: { icon: IconTy
   return (
     <button type="button" onClick={onClick} className="flex w-full items-center gap-4 rounded-2xl p-2 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent">
       <span className={cx('grid size-11 shrink-0 place-items-center rounded-2xl', tint)}><Icon size={20} aria-hidden /></span>
-      <span className="min-w-0"><span className={cx('block text-sm font-bold', danger && 'text-critical')}>{label}</span><span className="block text-xs text-muted">{note}</span></span>
+      <span className="min-w-0"><span className={cx('block text-body font-semibold', danger && 'text-critical')}>{label}</span><span className="block text-sub text-muted">{note}</span></span>
     </button>
   );
 }

@@ -29,7 +29,7 @@ export function PeriodStepper({ range, onChange }: { range: Range; onChange: (r:
   return (
     <div className="flex h-12 items-center justify-between rounded-2xl border border-line bg-surface">
       <button type="button" className={btn} aria-label="Periode sebelumnya" onClick={() => onChange(periodAt(payday, range.from, -1))}><ChevronLeft size={18} /></button>
-      <span className="text-center text-sm font-bold" aria-live="polite">{rangeLabel(range)}</span>
+      <span className="text-center text-body font-semibold" aria-live="polite">{rangeLabel(range)}</span>
       <button type="button" className={btn} aria-label="Periode berikutnya" disabled={next.from > todayLocal()} onClick={() => onChange(next)}><ChevronRight size={18} /></button>
     </div>
   );

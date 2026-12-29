@@ -121,4 +121,4 @@ Layar disusun cuma dari 8 komponen di `src/components/kit.tsx`. Kalau butuh yang
 | Tagihan Rutin | Header, hero, kartu melayang, baris aksi, chip belum/sudah dibayar, list tagihan |
 | Detail Kategori | Header, hero + chart, baris aksi, insight card, chip semua/naik/turun, list rincian |
 
-Status: tiga layar di atas, tab bar, sidebar, dialog, dan form tambah transaksi sudah memakai token. Layar lain belum.
+Status: semua halaman, dialog, dan navigasi memakai 6 token. Kit komponen penuh baru dipakai di tiga layar di atas; halaman lain masih memakai `PageHeader`, `MainNumber`, dan `Card` dari `ui.tsx`.

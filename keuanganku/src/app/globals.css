@@ -86,11 +86,13 @@
 }
 
 html, body { background: var(--bg); color: var(--text); }
-body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+/* Bawaan = token body, jadi teks tanpa class ukuran pun tetap 16/22. */
+body { font-size: 1rem; line-height: 1.375rem; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 
 /* Token besar memakai font judul; sisanya font teks. */
 .text-display, .text-headline, .text-title { font-family: var(--font-display); }
 
+strong { font-weight: 600; }
 .tabular { font-variant-numeric: tabular-nums; }
 
 /* scrollbar halus */

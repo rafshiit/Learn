@@ -50,7 +50,7 @@ export function CashflowChart({ data }: { data: CashflowPoint[] }) {
           <BarChart data={data} barGap={0} barCategoryGap="12%" margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} stroke="var(--grid)" />
             <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: 'var(--border)' }} tick={{ fill: 'var(--muted)', fontSize: 12 }} minTickGap={8} />
-            <YAxis tickLine={false} axisLine={false} width={48} tick={{ fill: 'var(--muted)', fontSize: 12 }} tickFormatter={(v: number) => rupiahShort(v).replace('Rp ', '')} />
+            <YAxis tickLine={false} axisLine={false} width={48} tick={{ fill: 'var(--muted)', fontSize: 12 }} tickFormatter={(v: number) => rupiahShort(v).replace(/^Rp\s/, '')} />
             <Tooltip cursor={{ fill: 'var(--surface-2)' }}
               content={({ active, payload, label }) => active && payload?.length ? (
                 <TipBox title={String(label)} rows={(payload as unknown as TipItem[]).map(p => ({
@@ -87,15 +87,15 @@ export function CategoryBars({ slices, total }: { slices: Slice[]; total: number
             <div className="min-w-0 flex-1">
               {/* Baris gabungan (tanpa kategori, lainnya) tidak punya halaman detail. */}
               {!s.id.startsWith('__') && <Link href={`/kategori/${s.id}`} aria-label={`Detail ${s.name}`} className="absolute -inset-2 rounded-2xl focus-visible:outline-2 focus-visible:outline-accent" />}
-              <div className="flex items-baseline justify-between gap-3 text-sm">
+              <div className="flex items-baseline justify-between gap-3 text-body">
                 <span className="truncate font-semibold">{s.name}</span>
-                <span className="shrink-0 text-[15px] font-bold tabular">{rupiah(s.value)}</span>
+                <span className="shrink-0 font-semibold tabular">{rupiah(s.value)}</span>
               </div>
               <div className="mt-1.5 flex items-center gap-3">
                 <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2" aria-hidden>
                   <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: barTone(i) }} />
                 </span>
-                <span className="w-8 text-right text-xs text-muted tabular">{pct.toFixed(0)}%</span>
+                <span className="w-8 text-right text-caption text-muted tabular">{pct.toFixed(0)}%</span>
               </div>
             </div>
           </li>
@@ -131,8 +131,8 @@ export function CategoryDonut({ slices }: { slices: Slice[] }) {
           </PieChart>
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-xs text-muted">Total</span>
-          <span className="text-base font-bold tabular">{rupiahShort(total)}</span>
+          <span className="text-caption text-muted">Total</span>
+          <span className="text-body font-semibold tabular">{rupiahShort(total)}</span>
         </div>
       </div>
 
@@ -147,7 +147,7 @@ export function CategoryDonut({ slices }: { slices: Slice[] }) {
 export interface GoalPoint { label: string; saved?: number; plan?: number }
 
 const axis = { fill: 'var(--muted)', fontSize: 12 };
-const short = (v: number) => rupiahShort(v).replace('Rp ', '').replace(' ', '\u00a0');
+const short = (v: number) => rupiahShort(v).replace(/^Rp\s/, '').replace(' ', '\u00a0');
 
 /** Garis penuh = sudah terkumpul, putus-putus = perkiraan sampai target. */
 export function GoalChart({ data, target }: { data: GoalPoint[]; target: number }) {

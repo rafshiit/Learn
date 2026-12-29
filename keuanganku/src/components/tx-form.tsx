@@ -96,8 +96,8 @@ export function TxForm({ open, onClose, tx, initialType = 'expense' }: { open: b
           options={[{ value: 'expense', label: 'Pengeluaran' }, { value: 'income', label: 'Pemasukan' }]} />
         <div className="text-center">
           <label htmlFor="tx-amount" className="sr-only">Nominal {type === 'expense' ? 'pengeluaran' : 'pemasukan'}</label>
-          <div className="flex items-baseline justify-center gap-2 font-display font-bold">
-            <span className="text-title text-muted">Rp</span>
+          <div className="flex items-baseline justify-center gap-2 font-bold">
+            <span className="text-title font-semibold text-muted">Rp</span>
             <input id="tx-amount" inputMode="none" autoComplete="off" autoFocus placeholder="0" value={formatted} required
               size={Math.max(formatted.length, 1)} onChange={e => change(e.target.value)}
               className={cx('min-w-0 max-w-[300px] rounded-lg bg-transparent text-center placeholder:text-muted/50 focus:outline-none',

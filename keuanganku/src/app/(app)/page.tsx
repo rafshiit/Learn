@@ -9,6 +9,7 @@ import { DailyBudgetCard, MonthlyBudgetCard } from '@/components/budget-cards';
 import { BalanceLine, CashflowChart, CategoryBars, type CashflowPoint } from '@/components/charts';
 import { useApp } from '@/components/data';
 import { FilterBar } from '@/components/filter-bar';
+import { heroRupiah } from '@/components/kit';
 import { Card, cx, Empty, IconTile, Mascot } from '@/components/ui';
 import { filterTx, fmtDate, localDay, rupiah, todayLocal, TZ } from '@/lib/format';
 import { dailyStatus, fixedCategories, monthlyStatus, sliceByCategory, spendingChange } from '@/lib/insight';
@@ -44,10 +45,10 @@ function HeroStat({ label, value, icon: Icon, tone, onClick }: { label: string; 
   return (
     <button type="button" onClick={onClick} title={`Tambah ${label.toLowerCase()}`}
       className="-m-2 min-w-0 rounded-2xl p-2 text-left transition hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent">
-      <span className="flex items-center gap-2 text-xs font-bold">
+      <span className="flex items-center gap-2 text-sub font-semibold">
         <span className={cx('grid size-5 shrink-0 place-items-center rounded-full bg-white', tone)}><Icon size={13} aria-hidden /></span>{label}
       </span>
-      <span className="mt-1.5 block text-sm font-bold tabular min-[380px]:text-base sm:text-[17px]">{value}</span>
+      <span className="mt-1.5 block text-body font-semibold tabular">{value}</span>
       <span className="sr-only">. Ketuk untuk menambah {label.toLowerCase()}</span>
     </button>
   );
@@ -117,8 +118,8 @@ export default function DashboardPage() {
   if (!data || !view) return null;
 
   const money = (n: number) => (hidden ? MASK : rupiah(n));
-  const amount = money(view.balance);
-  const bubble = 'mb-3 block solid w-fit -rotate-2 rounded-2xl rounded-tl-md border border-line bg-surface px-4 py-2.5 text-[13px] font-semibold shadow-soft lg:mb-4';
+  const amount = hidden ? MASK : heroRupiah(view.balance);
+  const bubble = 'mb-3 block solid w-fit -rotate-2 rounded-2xl rounded-tl-md border border-line bg-surface px-4 py-2.5 text-sub font-semibold shadow-soft lg:mb-4';
   const notice = view.pending > 0 ? (
     <Link href="/transaksi?tab=review" className={bubble}>
       {view.pending} transaksi dari email menunggu konfirmasi. <span className="text-accent">Tinjau →</span>
@@ -132,8 +133,8 @@ export default function DashboardPage() {
       <header className="mb-3 flex items-center gap-3">
         <Mascot className="lg:hidden" />
         <div className="min-w-0 flex-1">
-          <p className="text-sm text-muted">{greeting()}</p>
-          <h1 className="truncate font-display text-[22px] font-bold leading-tight tracking-tight">{data.settings.nickname || data.me.name.split(' ')[0] || 'Keuanganku'}</h1>
+          <p className="text-sub text-muted">{greeting()}</p>
+          <h1 className="truncate text-headline font-semibold tracking-tight">{data.settings.nickname || data.me.name.split(' ')[0] || 'Keuanganku'}</h1>
         </div>
         <Link href="/pengaturan" aria-label="Pengaturan" className="rounded-2xl ring-4 ring-surface shadow-soft lg:hidden"><Avatar className="size-12" /></Link>
       </header>
@@ -146,17 +147,16 @@ export default function DashboardPage() {
       <section className="mb-5 space-y-4 lg:mb-0 lg:flex lg:flex-col">
         <div>
           <div className="flex items-center justify-between">
-            <h2 className="text-[13px] font-semibold text-muted">Saldo Akhir</h2>
+            <h2 className="text-sub text-muted">Saldo Akhir</h2>
             <button type="button" onClick={toggleHidden} aria-pressed={hidden} aria-label="Sembunyikan saldo"
               className="grid size-10 place-items-center rounded-full bg-surface-2 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-accent">{hidden ? <EyeOff size={18} /> : <Eye size={18} />}</button>
           </div>
-          <p className={cx('mt-1 font-display font-bold tracking-tight tabular',
-            amount.length > 17 ? 'text-xl sm:text-2xl' : amount.length > 13 ? 'text-2xl sm:text-3xl' : 'text-[32px] max-sm:leading-tight sm:text-4xl')}>{amount}</p>
-          <p className="mt-1.5 text-xs font-medium">
+          <p className="text-display font-bold tracking-tight tabular">{amount}</p>
+          <p className="mt-1.5 text-sub">
             {filter.source === 'all' ? `Saldo awal + semua transaksi s.d. ${fmtDate(`${filter.to}T12:00:00+07:00`)}` : 'Tanpa saldo awal (filter 1 sumber)'}
           </p>
           {view.change !== null && (
-            <p className="mt-1 text-xs font-medium">Pengeluaran {view.change === 0 ? 'sama dengan' : <>{view.change > 0 ? 'naik' : 'turun'} <strong>{Math.abs(view.change)}%</strong> dari</>} periode lalu di hari yang sama</p>
+            <p className="mt-1 text-sub">Pengeluaran {view.change === 0 ? 'sama dengan' : <>{view.change > 0 ? 'naik' : 'turun'} <strong>{Math.abs(view.change)}%</strong> dari</>} periode lalu di hari yang sama</p>
           )}
         </div>
         <BalanceLine points={view.line} />
@@ -164,8 +164,8 @@ export default function DashboardPage() {
           <HeroStat label="Pemasukan" value={money(view.income)} icon={ArrowDownLeftSolid} tone="text-emerald-700" onClick={() => addTx('income')} />
           <HeroStat label="Pengeluaran" value={money(view.expense)} icon={ArrowUpRightSolid} tone="text-rose-600" onClick={() => addTx('expense')} />
         </div>
-        <p className="flex items-baseline justify-between gap-3 text-xs font-bold">
-          Selisih periode ini <span className="text-[15px] tabular">{hidden ? MASK : `${view.net < 0 ? '−' : '+'} ${rupiah(Math.abs(view.net))}`}</span>
+        <p className="flex items-baseline justify-between gap-3 text-sub font-semibold">
+          Selisih periode ini <span className="text-body tabular">{hidden ? MASK : `${view.net < 0 ? '−' : '+'} ${rupiah(Math.abs(view.net))}`}</span>
         </p>
       </section>
       <div className="lg:hidden">{notice}</div>
@@ -183,11 +183,11 @@ export default function DashboardPage() {
         </Card>
 
         {/* Di ponsel pertanyaan ini dijawab layar Statistik. */}
-        <Card className="max-lg:hidden" title="Pengeluaran terbesar" action={<Link href="/statistik" className="shrink-0 text-[13px] font-bold text-accent">Detail</Link>}>
+        <Card className="max-lg:hidden" title="Pengeluaran terbesar" action={<Link href="/statistik" className="shrink-0 text-sub font-semibold text-accent">Detail</Link>}>
           {view.slices.length ? <CategoryBars slices={view.slices.slice(0, 4)} total={view.expense} /> : <Empty title="Belum ada pengeluaran" />}
         </Card>
 
-        <Card className="lg:col-span-2" title="Transaksi terbaru" action={<Link href="/transaksi" className="shrink-0 text-[13px] font-bold text-accent">Lihat semua</Link>}>
+        <Card className="lg:col-span-2" title="Transaksi terbaru" action={<Link href="/transaksi" className="shrink-0 text-sub font-semibold text-accent">Lihat semua</Link>}>
           {view.recent.length ? (
             <ul className="space-y-4 lg:grid lg:grid-cols-2 lg:gap-x-10 lg:gap-y-4 lg:space-y-0">
               {view.recent.map(t => {
@@ -196,10 +196,11 @@ export default function DashboardPage() {
                   <li key={t.id} className="flex items-center gap-3">
                     <IconTile icon={c?.icon} color={c?.color} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[15px] font-semibold">{t.description || t.merchant || '(tanpa deskripsi)'}</p>
-                      <p className="truncate text-xs text-muted">{c?.name || 'Tanpa kategori'} · {fmtDate(t.date)} · {sourceLabel(t.source)}</p>
+                      <p className="truncate text-body font-semibold">{t.description || t.merchant || '(tanpa deskripsi)'}</p>
+                      <p className="truncate text-sub text-muted">{c?.name || 'Tanpa kategori'}</p>
+                      <p className="break-words text-sub text-muted">{fmtDate(t.date)} · {sourceLabel(t.source)}</p>
                     </div>
-                    <span className={cx('shrink-0 text-[15px] font-bold tabular', t.type === 'income' && 'text-pos')}>
+                    <span className={cx('shrink-0 text-body font-semibold tabular', t.type === 'income' && 'text-pos')}>
                       {t.type === 'income' ? '+' : '−'} {rupiah(t.amount)}
                     </span>
                   </li>

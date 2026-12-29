@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, OctagonAlert } from '@/components/icons';
 import { useMemo, useRef, useState } from 'react';
 import { useApp } from '@/components/data';
 import { PeriodStepper } from '@/components/filter-bar';
+import { heroRupiah } from '@/components/kit';
 import { Card, cx, IconTile, Input, PageHeader, Ring, StatusPill } from '@/components/ui';
 import { filterTx, rupiah } from '@/lib/format';
 import { periodAt, type Range } from '@/lib/period';
@@ -51,12 +52,12 @@ export default function AnggaranPage() {
       <div className="mb-3 lg:mb-4"><PeriodStepper range={picked || periodAt(payday)} onChange={setPicked} /></div>
 
       <Card className="mb-3 lg:mb-5">
-        <div className="flex items-center gap-5">
+        <p className="text-sub text-muted">Sisa anggaran</p>
+        <p className={cx('text-display font-bold tracking-tight tabular', totalBudget - totalSpent < 0 && 'text-critical')}>{heroRupiah(totalBudget - totalSpent)}</p>
+        <div className="mt-3 flex items-center gap-5">
           <Ring used={used} warnAt={WARN_AT} />
-          <div className="min-w-0 space-y-1">
-            <p className="text-[13px] font-semibold text-muted">Sisa anggaran</p>
-            <p className={cx('font-display text-[26px] font-bold max-lg:leading-tight tabular lg:text-xl', totalBudget - totalSpent < 0 && 'text-critical')}>{rupiah(totalBudget - totalSpent)}</p>
-            <p className="text-xs text-muted tabular">Terpakai {rupiah(totalSpent)} dari {rupiah(totalBudget)} (kategori beranggaran)</p>
+          <div className="min-w-0">
+            <p className="text-sub text-muted tabular">Terpakai {rupiah(totalSpent)} dari {rupiah(totalBudget)} (kategori beranggaran)</p>
           </div>
         </div>
         {over + near > 0 && (
@@ -106,7 +107,7 @@ function BudgetRow({ cat, spent, budget }: { cat: Category; spent: number; budge
       <div className="min-w-0 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <IconTile icon={cat.icon} color={cat.color} />
-          <span className="font-bold">{cat.name}</span>
+          <span className="text-body font-semibold">{cat.name}</span>
           {st && <StatusPill tone={st.tone}><st.icon size={12} /> {st.label}</StatusPill>}
         </div>
         {budget ? (
@@ -114,19 +115,19 @@ function BudgetRow({ cat, spent, budget }: { cat: Category; spent: number; budge
             <div className="h-2.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={Math.round((spent / budget) * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={`Pemakaian anggaran ${cat.name}`}>
               <div className={cx('h-full rounded-full transition-all', barColor)} style={{ width: `${pct}%` }} />
             </div>
-            <p className="text-xs text-muted tabular">
+            <p className="text-sub text-muted tabular">
               {rupiah(spent)} dari {rupiah(budget)} · <strong className="text-ink">{Math.round((spent / budget) * 100)}%</strong>
               {spent > budget ? ` · lebih ${rupiah(spent - budget)}` : ` · sisa ${rupiah(budget - spent)}`}
             </p>
           </>
         ) : (
-          <p className="text-xs text-muted tabular">Terpakai {rupiah(spent)} · belum ada anggaran</p>
+          <p className="text-sub text-muted tabular">Terpakai {rupiah(spent)} · belum ada anggaran</p>
         )}
       </div>
       <form onSubmit={e => { e.preventDefault(); void save(); }}>
         <label className="sr-only" htmlFor={`b-${cat.id}`}>Anggaran {cat.name}</label>
         <div className="relative">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-muted">Rp</span>
+          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sub text-muted">Rp</span>
           <Input id={`b-${cat.id}`} inputMode="numeric" placeholder="0" value={value} disabled={saving} className="pl-11 text-right tabular"
             onChange={e => { const d = e.target.value.replace(/[^\d]/g, ''); setValue(d ? Number(d).toLocaleString('id-ID') : ''); }}
             onBlur={() => void save()} />

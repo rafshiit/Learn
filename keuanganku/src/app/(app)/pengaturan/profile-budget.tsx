@@ -83,11 +83,11 @@ export function DailyBudget() {
             <Money id="pf-day" value={amount} onChange={setDraft} placeholder="150.000" />
           </Field>
           <fieldset>
-            <legend className="text-[13px] font-bold">Kategori sewa &amp; tagihan</legend>
-            <p className="mb-2 text-xs text-muted">Yang dipilih tidak dihitung di budget harian.</p>
+            <legend className="text-sub font-semibold">Kategori sewa &amp; tagihan</legend>
+            <p className="mb-2 text-sub text-muted">Yang dipilih tidak dihitung di budget harian.</p>
             <div className="flex flex-wrap gap-2">
               {data!.categories.filter(c => c.type === 'expense').map(c => (
-                <label key={c.id} className="cursor-pointer rounded-full bg-surface-2 px-3 py-2 text-[13px] font-semibold text-muted transition has-checked:bg-accent-soft has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-accent">
+                <label key={c.id} className="cursor-pointer rounded-full bg-surface-2 px-3 py-2 text-sub font-semibold text-muted transition has-checked:bg-accent-soft has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-accent">
                   <input type="checkbox" className="sr-only" checked={fixed.has(c.id)}
                     onChange={() => setFixed(f => { const n = new Set(f); if (!n.delete(c.id)) n.add(c.id); return n; })} />
                   <Glyph emoji={c.icon} size={16} className="-mt-0.5 inline" /> {c.name}
@@ -102,21 +102,21 @@ export function DailyBudget() {
           <div className="mt-5 rounded-2xl bg-accent-soft p-4">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="flex items-center gap-1.5 text-xs font-bold text-accent"><Sparkles size={14} aria-hidden /> Ideal untukmu</p>
-                <p className="font-display text-lg font-bold tabular">{rupiah(ideal.perDay)}<span className="text-xs text-muted">/hari</span></p>
+                <p className="flex items-center gap-1.5 text-sub font-semibold text-accent"><Sparkles size={14} aria-hidden /> Ideal untukmu</p>
+                <p className="text-title font-semibold tabular">{rupiah(ideal.perDay)}<span className="font-sans text-sub text-muted">/hari</span></p>
               </div>
               <Button size="sm" disabled={!ideal.perDay || s.dailyBudget === ideal.perDay} loading={useIdeal.saving}
                 onClick={async () => { await useIdeal.save(ideal.perDay); setDraft(null); }}>
                 {ideal.perDay && s.dailyBudget === ideal.perDay ? 'Dipakai' : 'Pakai ini'}
               </Button>
             </div>
-            <dl className="mt-3 space-y-1 border-t border-line pt-3 text-[13px] tabular [&>div]:flex [&>div]:justify-between [&_dd]:font-semibold [&_dt]:text-muted">
+            <dl className="mt-3 space-y-1 border-t border-line pt-3 text-sub tabular [&>div]:flex [&>div]:justify-between [&_dd]:font-semibold [&_dt]:text-muted">
               <div><dt>Pemasukan per periode</dt><dd>{rupiah(ideal.income)}</dd></div>
               <div><dt>− Tabungan 20%</dt><dd className="text-pos">{rupiah(ideal.save)}</dd></div>
               <div><dt>− Sewa &amp; tagihan</dt><dd className="text-critical">{rupiah(ideal.fixed)}</dd></div>
               <div><dt>÷ Hari dalam periode</dt><dd>{ideal.days}</dd></div>
             </dl>
-            <p className="mt-2 text-xs text-muted">{ideal.perDay ? 'Dihitung dari rata-rata hingga 3 periode terakhir.' : 'Sewa & tagihan sudah menghabiskan sisa pemasukan setelah tabungan.'}</p>
+            <p className="mt-2 text-sub text-muted">{ideal.perDay ? 'Dihitung dari rata-rata hingga 3 periode terakhir.' : 'Sewa & tagihan sudah menghabiskan sisa pemasukan setelah tabungan.'}</p>
           </div>
         )}
       </Card>

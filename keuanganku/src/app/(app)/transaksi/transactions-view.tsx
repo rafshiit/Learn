@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 import { useApp } from '@/components/data';
 import { FilterBar } from '@/components/filter-bar';
 import { TxForm } from '@/components/tx-form';
+import { heroRupiah } from '@/components/kit';
 import { Button, Card, cx, Empty, IconTile, Input, MainNumber, PageHeader, Segmented, Select, StatusPill } from '@/components/ui';
 import { filterTx, fmtDate, fmtDateTime, localDay, rupiah, todayLocal } from '@/lib/format';
 import type { Transaction, TxType } from '@/lib/types';
@@ -34,7 +35,7 @@ export function TransactionsView() {
           options={[
             { value: 'all', label: 'Semua Transaksi' },
             { value: 'review', label: <span className="flex items-center gap-2">Perlu Konfirmasi
-              {pending > 0 && <span className="rounded-full bg-critical px-1.5 text-[11px] text-white tabular dark:text-black">{pending}</span>}</span> },
+              {pending > 0 && <span className="rounded-full bg-critical px-1.5 text-caption font-semibold text-white tabular dark:text-black">{pending}</span>}</span> },
           ]} />
       </div>
 
@@ -116,13 +117,13 @@ function AllTab({ onEdit }: { onEdit: (t: Transaction) => void }) {
       </Card>
 
       <div className="max-lg:order-first">
-      <MainNumber label="Selisih" value={`${totals.income < totals.expense ? '−' : '+'} ${rupiah(Math.abs(totals.income - totals.expense))}`} />
+      <MainNumber label="Selisih" value={`${totals.income < totals.expense ? '−' : '+'} ${heroRupiah(Math.abs(totals.income - totals.expense))}`} />
       <div className="grid grid-cols-2 gap-3">
         <Total label="Pemasukan" value={totals.income} dot="bg-income" className="text-pos" />
         <Total label="Pengeluaran" value={totals.expense} dot="bg-expense" className="text-critical" />
       </div>
       </div>
-      <p className="px-1 text-[13px] text-muted">{rows.length} transaksi</p>
+      <p className="px-1 text-sub text-muted">{rows.length} transaksi</p>
       </div>
 
       <div className="space-y-3 lg:space-y-4">
@@ -130,9 +131,9 @@ function AllTab({ onEdit }: { onEdit: (t: Transaction) => void }) {
         const net = txs.reduce((s, t) => s + (t.type === 'income' ? t.amount : -t.amount), 0);
         return (
           <Card key={day}>
-            <div className="mb-4 flex items-baseline justify-between gap-3 text-[13px] font-bold text-muted">
+            <div className="mb-4 flex items-baseline justify-between gap-3 text-sub font-semibold text-muted">
               <h2>{dayLabel(day)}</h2>
-              <span className="text-sm tabular">{net < 0 ? '−' : '+'} {rupiah(Math.abs(net))}</span>
+              <span className="tabular">{net < 0 ? '−' : '+'} {rupiah(Math.abs(net))}</span>
             </div>
             <ul className="space-y-4">
               {txs.map(t => {
@@ -141,13 +142,13 @@ function AllTab({ onEdit }: { onEdit: (t: Transaction) => void }) {
                   <li key={t.id} className="flex items-start gap-3">
                     <IconTile icon={c?.icon} color={c?.color} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[15px] font-semibold">{t.description || '(tanpa deskripsi)'}</p>
-                      {t.merchant && t.merchant !== t.description && <p className="truncate text-xs text-muted">{t.merchant}</p>}
-                      <p className="truncate text-xs text-muted">{c?.name || 'Tanpa kategori'}</p>
-                      <p className="truncate text-xs text-muted">{fmtDateTime(t.date)} · {sourceLabel(t.source)}</p>
+                      <p className="truncate text-body font-semibold">{t.description || '(tanpa deskripsi)'}</p>
+                      {t.merchant && t.merchant !== t.description && <p className="truncate text-sub text-muted">{t.merchant}</p>}
+                      <p className="truncate text-sub text-muted">{c?.name || 'Tanpa kategori'}</p>
+                      <p className="break-words text-sub text-muted">{fmtDateTime(t.date)} · {sourceLabel(t.source)}</p>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">
-                      <span className={cx('text-[15px] font-bold leading-6 tabular', t.type === 'income' && 'text-pos')}>
+                      <span className={cx('text-body font-semibold tabular', t.type === 'income' && 'text-pos')}>
                         {t.type === 'income' ? '+' : '−'} {rupiah(t.amount)}
                       </span>
                       <div className="-mr-2 flex">
@@ -177,8 +178,8 @@ function dayLabel(day: string) {
 function Total({ label, value, dot, className }: { label: string; value: number; dot: string; className: string }) {
   return (
     <div className="min-w-0 py-1">
-      <p className="flex items-center gap-2 text-xs font-semibold text-muted"><span className={cx('size-2 rounded-full', dot)} aria-hidden />{label}</p>
-      <p className={cx('mt-1 text-[15px] font-bold tabular sm:text-[17px]', className)}>{rupiah(value)}</p>
+      <p className="flex items-center gap-2 text-sub text-muted"><span className={cx('size-2 rounded-full', dot)} aria-hidden />{label}</p>
+      <p className={cx('mt-1 text-body font-semibold tabular', className)}>{rupiah(value)}</p>
     </div>
   );
 }
@@ -239,7 +240,7 @@ function ReviewTab({ onEdit }: { onEdit: (t: Transaction) => void }) {
   return (
     <Card>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-xl text-sm text-muted">
+        <p className="max-w-xl text-sub text-muted">
           Transaksi yang terdeteksi dari email ditampung di sini dulu. Periksa kategori &amp; nominal, lalu <strong>Setujui</strong> agar masuk laporan,
           atau <strong>Abaikan</strong> kalau bukan transaksi kamu (mis. transfer antar rekening sendiri).
         </p>
@@ -254,7 +255,7 @@ function ReviewTab({ onEdit }: { onEdit: (t: Transaction) => void }) {
         </Empty>
       ) : (
         <>
-          <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl bg-surface-2 px-3 py-2 text-sm">
+          <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl bg-surface-2 px-3 py-2 text-sub">
             <label className="flex items-center gap-2">
               <input type="checkbox" className="size-4 accent-[var(--accent)]" checked={allSelected}
                 onChange={() => setSelected(allSelected ? new Set() : new Set(rows.map(r => r.id)))} />
@@ -279,14 +280,14 @@ function ReviewTab({ onEdit }: { onEdit: (t: Transaction) => void }) {
                     <div className="min-w-0 flex-1 space-y-3">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="truncate font-medium">{t.description || t.subject}</p>
-                          <p className="truncate text-xs text-muted">
+                          <p className="truncate text-body font-semibold">{t.description || t.subject}</p>
+                          <p className="truncate text-sub text-muted">
                             {fmtDateTime(t.date)} · {sourceLabel(t.source)}{t.subject && t.subject !== t.description ? ` · “${t.subject}”` : ''}
                           </p>
                         </div>
                         <div className="flex items-center gap-2">
                           <StatusPill tone="neutral">{t.parser === 'ai' ? <><Bot size={12} /> AI</> : 'Regex'}</StatusPill>
-                          <span className={cx('text-lg font-semibold tabular', t.type === 'income' && 'text-pos')}>
+                          <span className={cx('text-title font-semibold tabular', t.type === 'income' && 'text-pos')}>
                             {t.type === 'income' ? '+' : '−'} {rupiah(t.amount)}
                           </span>
                         </div>

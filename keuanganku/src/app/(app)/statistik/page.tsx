@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { CashflowChart, CategoryDonut } from '@/components/charts';
 import { useApp } from '@/components/data';
 import { FilterBar } from '@/components/filter-bar';
+import { heroRupiah } from '@/components/kit';
 import { Card, cx, Empty, MainNumber, PageHeader, Segmented } from '@/components/ui';
 import { filterTx, localDay, rupiah, todayLocal } from '@/lib/format';
 import { sliceByCategory, sumOf } from '@/lib/insight';
@@ -48,7 +49,7 @@ export default function StatistikPage() {
   return (
     <>
       <PageHeader title="Statistik" subtitle="Ke mana uangmu pergi?" />
-      <MainNumber label={`${type === 'expense' ? 'Pengeluaran' : 'Pemasukan'} ${rangeLabel(filter)}`} value={rupiah(view.slices[type].reduce((s, x) => s + x.value, 0))} />
+      <MainNumber label={`${type === 'expense' ? 'Pengeluaran' : 'Pemasukan'} ${rangeLabel(filter)}`} value={heroRupiah(view.slices[type].reduce((s, x) => s + x.value, 0))} />
       <div data-hero-tall className="space-y-3 lg:space-y-4">
         <FilterBar />
         {/* Ponsel: satu chart besar per layar, pilih kategori atau tren. */}
@@ -74,10 +75,10 @@ export default function StatistikPage() {
             <div className="flex items-center gap-4">
               <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-orange-500/15 text-orange-700 dark:text-orange-300"><FlameSolid size={20} aria-hidden /></span>
               <div className="min-w-0 flex-1">
-                <p className="text-xs text-muted">Hari paling boros</p>
-                <p className="text-sm font-bold">{dayName(view.top[0])}</p>
+                <p className="text-sub text-muted">Hari paling boros</p>
+                <p className="text-body font-semibold">{dayName(view.top[0])}</p>
               </div>
-              <span className="shrink-0 text-[15px] font-bold text-critical tabular">{rupiah(view.top[1])}</span>
+              <span className="shrink-0 text-body font-semibold text-critical tabular">{rupiah(view.top[1])}</span>
             </div>
           </Card>
         )}
@@ -94,8 +95,8 @@ function Fact({ icon: Icon, tint, label, value, tone }: { icon: IconType; tint: 
   return (
     <Card className="min-w-0">
       <span className={cx('grid size-9 place-items-center rounded-xl', tint)}><Icon size={18} aria-hidden /></span>
-      <p className="mt-3 text-xs text-muted">{label}</p>
-      <p className={cx('text-[15px] font-bold tabular sm:text-[17px]', tone)}>{value}</p>
+      <p className="mt-3 text-sub text-muted">{label}</p>
+      <p className={cx('text-body font-semibold tabular', tone)}>{value}</p>
     </Card>
   );
 }

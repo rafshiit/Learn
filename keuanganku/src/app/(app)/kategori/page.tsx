@@ -50,8 +50,8 @@ export default function KategoriPage() {
               <IconTile icon={c.icon} color={c.color} />
               <div className="min-w-0 flex-1">
                 <Link href={`/kategori/${c.id}`} className="block rounded-lg focus-visible:outline-2 focus-visible:outline-accent">
-                  <span className="block truncate font-bold">{c.name}</span>
-                  <span className="block text-xs text-muted">{used(c.id)} transaksi</span>
+                  <span className="block truncate text-body font-semibold">{c.name}</span>
+                  <span className="block text-sub text-muted">{used(c.id)} transaksi</span>
                 </Link>
               </div>
               <div className="flex gap-1">
@@ -61,8 +61,8 @@ export default function KategoriPage() {
             </div>
             <div className="flex flex-wrap gap-1.5">
               {c.keywords.length ? c.keywords.map(k => (
-                <span key={k} className="rounded-lg bg-surface-2 px-2 py-0.5 font-mono text-[11px] text-muted">{k}</span>
-              )) : <span className="text-xs text-muted">Tanpa kata kunci — dipakai sebagai kategori cadangan.</span>}
+                <span key={k} className="rounded-lg bg-surface-2 px-2 py-0.5 font-mono text-sub text-muted">{k}</span>
+              )) : <span className="text-sub text-muted">Tanpa kata kunci — dipakai sebagai kategori cadangan.</span>}
             </div>
           </Card>
         ))}
@@ -128,7 +128,7 @@ function CategoryForm({ open, onClose, category, defaultType, nextColor }:
             <span className="grid h-12 w-16 place-items-center rounded-2xl border border-line bg-surface"><Glyph emoji={icon} /></span>
             {ICONS.map(i => (
               <button key={i} type="button" onClick={() => setIcon(i)} aria-label={`Ikon ${glyphName(i)}`} aria-pressed={icon === i}
-                className={cx('grid size-10 place-items-center rounded-xl border text-lg', icon === i ? 'border-accent bg-accent-soft' : 'border-transparent hover:bg-surface-2')}><Glyph emoji={i} /></button>
+                className={cx('grid size-10 place-items-center rounded-xl border', icon === i ? 'border-accent bg-accent-soft' : 'border-transparent hover:bg-surface-2')}><Glyph emoji={i} /></button>
             ))}
           </div>
         </Field>

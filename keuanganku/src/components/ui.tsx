@@ -13,7 +13,7 @@ export function Card({ children, className, title, action, raised }: { children:
     <section className={cx(raised ? 'solid rounded-[28px] border border-line bg-surface p-5 shadow-soft' : 'py-3', className)}>
       {(title || action) && (
         <div className="mb-4 flex items-center justify-between gap-3">
-          {title && <h2 className="min-w-0 font-display text-[17px] font-bold leading-snug [&_svg]:shrink-0">{title}</h2>}
+          {title && <h2 className="min-w-0 text-title font-semibold [&_svg]:shrink-0">{title}</h2>}
           {action}
         </div>
       )}
@@ -26,8 +26,8 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   return (
     <div className="mb-3 flex flex-wrap items-end justify-between gap-x-3 lg:mb-5 lg:gap-y-3">
       <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+        <h1 className="text-headline font-semibold tracking-tight">{title}</h1>
+        {subtitle && <p className="text-sub text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -38,9 +38,9 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 export function MainNumber({ label, value, note }: { label: ReactNode; value: string; note?: ReactNode }) {
   return (
     <div className="mb-3 lg:hidden">
-      <p className="text-[13px] font-semibold text-muted">{label}</p>
-      <p className={cx('font-display font-bold leading-tight tracking-tight tabular', value.length > 16 ? 'text-2xl' : 'text-[32px]')}>{value}</p>
-      {note && <p className="text-[13px] text-muted tabular">{note}</p>}
+      <p className="text-sub text-muted">{label}</p>
+      <p className="text-display font-bold tracking-tight tabular">{value}</p>
+      {note && <p className="text-sub text-muted tabular">{note}</p>}
     </div>
   );
 }
@@ -122,7 +122,7 @@ export function Select({ className, children, ...rest }: SelectHTMLAttributes<HT
 }
 
 export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea {...rest} className={cx(field, width(className), 'py-3 leading-relaxed', className)} />;
+  return <textarea {...rest} className={cx(field, width(className), 'py-3', className)} />;
 }
 
 export function Field({ label, hint, children, htmlFor }: { label: string; hint?: ReactNode; children: ReactNode; htmlFor?: string }) {
@@ -154,7 +154,7 @@ export function Segmented<T extends string>({ value, onChange, options }: { valu
 export function CategoryBadge({ name, icon, color }: { name: string; icon?: string; color?: string }) {
   const c = color || '#6b7280';
   return (
-    <span className="inline-flex max-w-full items-center gap-1.5 truncate rounded-full border px-2 py-0.5 text-xs font-medium text-ink"
+    <span className="inline-flex max-w-full items-center gap-1.5 truncate rounded-full border px-2 py-0.5 text-sub text-ink"
       style={{ borderColor: `${c}66`, background: `${c}1a` }}>
       <span className="size-2 shrink-0 rounded-full" style={{ background: c }} aria-hidden />
       {icon && <Glyph emoji={icon} size={14} className="shrink-0" />}
@@ -170,7 +170,7 @@ export function StatusPill({ tone, children }: { tone: 'good' | 'warning' | 'cri
     critical: 'text-critical bg-critical/10 border-critical/30',
     neutral: 'text-muted bg-surface-2 border-line',
   }[tone];
-  return <span className={cx('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium', t)}>{children}</span>;
+  return <span className={cx('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-sub', t)}>{children}</span>;
 }
 
 // ---------------------------------------------------------------- Modal
@@ -212,7 +212,7 @@ export function Ring({ used, warnAt = 0.8 }: { used: number; warnAt?: number }) 
         {used > 0 && <circle cx="46" cy="46" r="39" fill="none" strokeWidth="10" strokeLinecap="round" pathLength={100}
           strokeDasharray={`${Math.min(used, 1) * 100} 100`} stroke={used > 1 ? 'var(--critical)' : used >= warnAt ? 'var(--warning)' : 'var(--series-income)'} />}
       </svg>
-      <span className="absolute inset-0 grid place-items-center text-base font-bold tabular">{Math.round(used * 100)}%</span>
+      <span className="absolute inset-0 grid place-items-center text-body font-semibold tabular">{Math.round(used * 100)}%</span>
     </div>
   );
 }
